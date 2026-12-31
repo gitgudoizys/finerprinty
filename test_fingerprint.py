@@ -41,6 +41,17 @@ class ShapeTests(unittest.TestCase):
         self.assertEqual(f.peak_minimum(35, '9% ceil'), 4)
         self.assertEqual(f.peak_minimum(35, '1 ep'), 1)
 
+    def test_peak_margin(self):
+        for excess, adjustment in [(0, -5), (0.25, 1.25), (0.5, 2.5), (1, 5), (2, 10), (3, 10)]:
+            self.assertEqual(f.peak_adjustment(excess), adjustment)
+
+    def test_collapse_bonus_replaces_old_credit(self):
+        for margin, bonus in [(0.25, 0), (0.5, 0), (1, 3.375), (1.5, 6.75), (3, 6.75)]:
+            q = dict(pts=66.75, cs=[0, 0, 0, 0, 1])
+            f.score_collapse(q, dict(j=margin + 1, d=5, A0=1))
+            self.assertEqual(q['crash_bonus'], bonus)
+            self.assertEqual(q['pts'], 60 + bonus)
+
 
 class SnapshotTests(unittest.TestCase):
     @classmethod
@@ -57,22 +68,37 @@ class SnapshotTests(unittest.TestCase):
             'Erased S1': 'Triple Peak',
             'Log Horizon S2': 'Double Peak',
             'Nabari no Ou S1': 'Late Fade',
-            'Naruto S1': 'The Landmine',
             'Next Senki Ehrgeiz S1': 'Simply average',
-            'The Vampire Dies S1': 'Simply average',
             'Wistoria: Wand and Sword S1': 'Singular Peak',
         })
 
-    def test_collapse_and_repeated_landmines(self):
+    def test_collapse_competes_with_fade(self):
         nabari = self.current[self.index['Nabari no Ou S1']]
-        self.assertNotIn('The Collapse', nabari)
+        self.assertEqual(nabari['The Collapse']['crash_bonus'], 0)
+        self.assertEqual(f.grade(nabari['The Collapse']), '62.84')
         self.assertEqual(nabari['Late Fade']['b'], 18)
         for season in (1, 2, 3):
             self.assertNotIn('The Collapse', self.current[self.index[f'Naruto S{season}']])
+
+    def test_landmine_is_secondary(self):
+        expected = {'Haruhi Suzumiya S1': '63.22', 'Haruhi Suzumiya Movie 1': '75.00',
+                    'Log Horizon S1': '56.81', 'Naruto S1': '78.81'}
+        matches = {}
+        for i in f.order:
+            self.assertNotIn('The Landmine', self.current[i])
+            mine = f.data[i]['landmine']
+            self.assertEqual('The Landmine' in f.newtraits(i), mine is not None)
+            if mine:
+                matches[f.short(i)] = f.grade(mine)
+                self.assertAlmostEqual(mine['pts'], 50 + mine['depth_points'] + mine['volatility_points'])
+        self.assertEqual(matches, expected)
         i = self.index['Naruto S1']
-        mine = self.current[i]['The Landmine']
+        self.assertEqual(f.head(i, self.current[i]), 'Heart Monitor')
+        mine = f.data[i]['landmine']
         self.assertEqual(mine['reg'], 'E02, E11, E20, E31')
         self.assertEqual(mine['min_gap'], 1.75)
+        self.assertEqual(mine['depth_points'], 8.125)
+        self.assertAlmostEqual(mine['volatility_points'], 20.6862745098)
         self.assertEqual(mine['movement_before'], f.data[i]['A'])
         self.assertAlmostEqual(mine['movement_after'], 37 / 30)
         self.assertEqual(self.current[i]['Double Peak']['reg'], 'E12–E19 + E27–E29')
@@ -81,6 +107,12 @@ class SnapshotTests(unittest.TestCase):
         i = self.index['Wistoria: Wand and Sword S1']
         self.assertEqual(f.runset(height=0.75)[i]['Double Peak']['reg'], 'E01–E02 + E07')
         self.assertEqual(self.current[i]['Singular Peak']['reg'], 'E07')
+        self.assertEqual(self.current[i]['Singular Peak']['height_adjustment'], 7.5)
+        vampire = self.current[self.index['The Vampire Dies S1']]['Singular Peak']
+        self.assertEqual(vampire['height_adjustment'], -5)
+        self.assertEqual(f.grade(vampire), '38.97')
+        pair = self.current[self.index['Naruto S1']]['Double Peak']
+        self.assertAlmostEqual(pair['height_adjustment'], 4.34375)
         self.assertFalse(f.wins(self.current, f.runset('1 ep')))
 
     def test_heart_monitor_without_fee(self):

@@ -799,13 +799,31 @@ def initialize(records):
         if r["n"]:
             bytitle[r["title"]].append(r)
     data = [dict(s, **calc(s["scores"])) for s in eligible]
+    for s in data:
+        s["landmine"] = max(land(s["scores"]), key=lambda q: (q["pts"], q["qty"]), default=None)
     order = sorted(range(len(data)), key=lambda i: (
         short(i).split(" S1")[0].split(" S2")[0].split(" S3")[0].replace(" Movie 1", "").lower(),
         data[i]["season"].startswith("Movie"), data[i]["season"]))
     results = [seriesrecord(i) for i in range(len(data))]
 
 
-# 4. Revised shape detectors for the full trial and Review 3.
+# 4. Shape detectors and scoring adjustments.
+def peak_adjustment(excess):
+    """Points for the weakest selected peak's margin above the height cutoff."""
+    return 10 * up(excess, 0, 2) - 5 * down(excess, 0, 0.25)
+
+
+def score_collapse(q, split):
+    """Replace the historical abruptness component while keeping its weight."""
+    margin = min(split['j'], split['d']) - split['A0']
+    low, high, weights = rules[8]
+    available = (high - low) * weights[-1] / 100
+    credit = up(margin, 0.5, 1.5)
+    q['pts'] += available * (credit - q['cs'][-1])
+    q['cs'][-1] = credit
+    q.update(crash_margin=margin, crash_bonus=available * credit)
+
+
 def outside_penalty(inside_low, outside_high):
     """One penalty for the strongest isolated or sustained rival outside the selected peaks."""
     if outside_high < inside_low - 1 - eps:
@@ -955,9 +973,12 @@ def land(x):
         after = movement(rest)
         gap = floor - mean(ranked[:count])
         # Equal credit for depth and for the movement removed by all dips.
-        pts = 50 + 25 * up(gap, 1.5, 4) + 25 * up(before - after, 0, 0.5)
-        candidates.append(dict(id=16, qty=count, pts=pts,
+        depth = 25 * up(gap, 1.5, 4)
+        volatility = 25 * up(before - after, 0, 0.5)
+        candidates.append(dict(id=16, qty=count, pts=50 + depth + volatility,
                                reg=', '.join(ran(i + 1, j) for i, j in runs),
+                               scores=[v for v in x if v <= low], floor=floor,
+                               depth_points=depth, volatility_points=volatility,
                                min_gap=floor - low, mean_gap=gap,
                                movement_before=before, movement_after=after))
     return candidates
@@ -993,6 +1014,11 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
         pts = l + (h - l) * sum((v * r for v, r in zip(w, cs))) / 100
         pp = kw['peaks']
         ps = pp[:2] if a == 14 else pp
+        if revised:
+            excess = min(p[2] for p in ps) - M - height
+            adjustment = peak_adjustment(excess)
+            kw.update(height_excess=excess, height_adjustment=adjustment)
+            pts += adjustment
         hi = set((j for p in ps for j in range(p[0], p[1])))
         # Review 3 replaces positive exclusivity credit with a graduated deduction.
         if neg:
@@ -1002,11 +1028,11 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
             deduction = outside_penalty(weak, top)
             exclusion = (15 if a == 13 else 10 * cs[3] + 5 * cs[4] if a == 14 else 0) if zero else 0
             fees = deduction + 10 * (len(hi) * 2 > n) + exclusion
-            out.append(dict(id=a, qty=qty, pts=pts - fees, raw=pts, **kw, reg=' + '.join((peaklabel(p) for p in sorted(ps))), rivals=rivals, weak=weak, top=top, deduction=deduction, exclusion=exclusion))
+            out.append(dict(id=a, qty=qty, pts=min(h, pts - fees), raw=pts, **kw, reg=' + '.join((peaklabel(p) for p in sorted(ps))), rivals=rivals, weak=weak, top=top, deduction=deduction, exclusion=exclusion))
             return
         rivals = [j + 1 for j, t in enumerate(x) if j not in hi and t >= min((p[2] for p in ps)) - 1 - eps]
         fees = penalty * bool(rivals) + 10 * (len(hi) * 2 > n) if full else 0
-        out.append(dict(id=a, qty=qty, pts=max(l, pts - fees), raw=pts, **kw, reg=' + '.join((peaklabel(p) for p in sorted(ps))), rivals=rivals))
+        out.append(dict(id=a, qty=qty, pts=min(h, max(l, pts - fees)), raw=pts, **kw, reg=' + '.join((peaklabel(p) for p in sorted(ps))), rivals=rivals))
     findpeaks(x, n, M, O, E, add, peak_minimum(n, length), height)
     for oldq in s['all']:
         q = deepcopy(oldq)
@@ -1026,10 +1052,7 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
                 if prv or reb:
                     continue
                 if revised:
-                    # A routine fluctuation should not veto a sustained Late Fade.
-                    split = s['splits'][b - 2]
-                    if min(split['j'], split['d']) - split['A0'] < 0.5 - eps:
-                        continue
+                    score_collapse(q, s['splits'][b - 2])
                 if riv and (not cut):
                     q['pts'] = max(50, q['pts'] - 15)
             if a == 3:
@@ -1043,7 +1066,9 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
             if a == 18 and ab:
                 q['pts'] += 22.5 * (up(min(O, E) - C, 0.75, 2) - q['cs'][0])
         out.append(q)
-    if not any((q['id'] == 8 and 3 * q['b'] >= 2 * n for q in out)) and C >= O - (fade if full else 0.5) - eps and (C - E >= 0.75 - eps):
+    # Only the historical rules let a qualifying late Collapse veto Late Fade.
+    veto_fade = not revised and any(q['id'] == 8 and 3 * q['b'] >= 2 * n for q in out)
+    if not veto_fade and C >= O - (fade if full else 0.5) - eps and (C - E >= 0.75 - eps):
         for q in s['splits']:
             if 3 * q['b'] >= 2 * n and q['ok'] and (q['s'] == -1) and (q['g'] >= 1.25 - eps) and (min(q['j'], q['d']) >= 0):
                 pts = 45 + 45 * (0.35 * up(q['g'], 1.25, 3) + 0.3 * up(q['p'], 0.5, 1) + 0.2 * down(abs(O - C), 0, 1.25) + 0.15 * q['fit'])
@@ -1052,7 +1077,8 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
     rec = x[-1] - max(x[:-1])
     if lift > 1.55 + eps:
         out.append(dict(id=12, pts=50 + 40 * up(lift, 1.55, 4) + 10 * up(rec, 0, 3), qty=1, reg=ep(n)))
-    out.extend(land(x) if revised else legacy_land(x, relax))
+    if not revised:
+        out.extend(legacy_land(x, relax))
     cy, hits = saw2(x)
     size = n
     if compress:
@@ -1101,8 +1127,8 @@ def head(i, d):
 def actual(i):
     return data[i]['new'][0]['name']
 
-# Trial traits are independent of primary rank. Review 3 keeps the Review 2 rules.
-def newtraits(i, remove=False, weak=False, skip=False, one=False):
+# Traits are independent of primary rank. The archived reviews omit Landmine.
+def newtraits(i, remove=False, weak=False, skip=False, one=False, *, revised=True):
     s = data[i]
     e = eligible[i]
     x = s['scores']
@@ -1132,6 +1158,7 @@ def newtraits(i, remove=False, weak=False, skip=False, one=False):
     yes('10 or bust', nine > 0 and ten * 100 >= 49 * nine)
     hits = [j + 1 for j, v in enumerate(moves(x)) if x[j] >= M + 1 - eps and v <= -1.5 + eps and (x[j] != 10 or x[j + 1] <= mean(x[:j + 1]) - 0.5 + eps)]
     yes(10, len(hits) >= 2)
+    yes('The Landmine', revised and s['landmine'] is not None)
     return ts
 
 def before(i):
@@ -1145,8 +1172,8 @@ def diff(fn):
 
 
 def runset(length="9%", neg=True, cut=True, edge=0.5, quiet=False, priority=5,
-           zero=True, *, height=1.25, revised=True):
-    """Current classifier. Vary peak eligibility without changing the scoring scale."""
+           zero=True, *, height=1.0, revised=True):
+    """Current classifier. Height controls both peak eligibility and strength."""
     return {i: trial(i, length=length, height=height, revised=revised, neg=neg,
                      cut=cut, edge=edge, quiet=quiet, priority=priority, zero=zero)
             for i in order}
@@ -1316,9 +1343,9 @@ def write_json(path, obj):
 
 def write_peak_trials(path, current):
     """Hold all non-peak rules fixed and show even changes below first place."""
-    trials = {"9% +1.25": current, "9% +0.75": runset(height=0.75),
-              "9% +1.00": runset(height=1.0), "9% ceil +1.25": runset("9% ceil"),
-              "1 ep +1.25": runset("1 ep"), "1 ep +0.75": runset("1 ep", height=0.75),
+    trials = {"9% +1.00": current, "9% +0.75": runset(height=0.75),
+              "9% +1.25": runset(height=1.25), "9% ceil +1.00": runset("9% ceil"),
+              "1 ep +1.00": runset("1 ep"), "1 ep +0.75": runset("1 ep", height=0.75),
               "12% +0.75": runset("12%", height=0.75)}
     with path.open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
@@ -1326,6 +1353,22 @@ def write_peak_trials(path, current):
         for i in order:
             for label, table in trials.items():
                 writer.writerow([data[i]["id"], label, tag(table, i), pname(table, i)])
+
+
+def write_landmines(path):
+    """Show the former primary score for each Landmine trait."""
+    with path.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["Installment", "Episodes", "Scores", "Lowest remaining",
+                         "Minimum gap", "Mean gap", "Movement before", "Movement after",
+                         "Base", "Depth points", "Volatility points", "Total"])
+        for i in order:
+            q = data[i]["landmine"]
+            if q:
+                writer.writerow([data[i]["id"], q["reg"], ", ".join(map(str, q["scores"])),
+                                 q["floor"], q["min_gap"], q["mean_gap"], q["movement_before"],
+                                 q["movement_after"], 50, q["depth_points"], q["volatility_points"],
+                                 q["pts"]])
 
 
 def main():
@@ -1342,6 +1385,7 @@ def main():
     b = base()
     current = runset()
     write_peak_trials(args.out / "peak_trials.csv", current)
+    write_landmines(args.out / "landmines.csv")
     scenarios = {name: review3(name) for name in LENGTHS}
     t = scenarios["12%"]
     quiet_only = review3(neg=False, cut=False, edge=0, priority=0)
@@ -1377,7 +1421,7 @@ def main():
             full[s["id"]] = dict(input=eligible[i], statistics={k:s[k] for k in ("M","S","A","r","O","C","E","k")},
                                  draft=s["new"], draft_trait_checks=results[i], structure=trial(i,False),
                                  review2=b[i], review3=t[i], current=current[i],
-                                 winner=head(i, current[i]), traits=traits,
+                                 winner=head(i, current[i]), traits=traits, landmine=s["landmine"],
                                  lengths={k:z[i] for k,z in scenarios.items()},
                                  quiet_only=quiet_only[i], restored_only=restored_only[i])
         for s in records:

@@ -55,7 +55,7 @@ json.dump(bundle,open("unrounded.json","w"))
 ''')
     fresh = {"lengths": {k:f.review3(k) for k in f.LENGTHS},
              "baseline":f.base(),"draft":{i:f.original(i) for i in f.order},
-             "traits":{i:sorted(f.newtraits(i)) for i in f.order},
+             "traits":{i:sorted(f.newtraits(i, revised=False)) for i in f.order},
              "quiet":f.review3(quiet=True,cut=False,neg=False,edge=0,priority=0),
              "restored":f.review3(quiet=False,cut=True,neg=False,edge=0,priority=0)}
     # JSON normalizes tuples/lists and integer mapping keys. Key order is retained.
