@@ -1,0 +1,482 @@
+{
+  "Akashic Records of Bastard Magic Instructor S1": {
+    "wins": {
+      "The Collapse": 24
+    },
+    "kept": {
+      "The Collapse": 24,
+      "False Dawn": 24,
+      "Long Goodbye": 24
+    },
+    "flips": 0,
+    "total": 24
+  },
+  "Angel Beats! S1": {
+    "wins": {
+      "The Collapse": 25
+    },
+    "kept": {
+      "The Collapse": 25,
+      "Double Peak": 21,
+      "Heart Monitor": 25,
+      "Long Goodbye": 25
+    },
+    "flips": 0,
+    "total": 25
+  },
+  "BlueLock S1": {
+    "wins": {
+      "Heart Monitor": 46,
+      "Double Peak": 1
+    },
+    "kept": {
+      "Heart Monitor": 47,
+      "The Collapse": 47,
+      "Double Peak": 47,
+      "Shooting Star": 28
+    },
+    "flips": 1,
+    "total": 47
+  },
+  "BlueLock S2": {
+    "wins": {
+      "Second Wind": 27
+    },
+    "kept": {
+      "Second Wind": 27,
+      "Slow Burn": 27,
+      "Late Bloomer": 27,
+      "Heart Monitor": 5,
+      "Final Boss": 26
+    },
+    "flips": 0,
+    "total": 27
+  },
+  "Cyberpunk: Edgerunners S1": {
+    "wins": {
+      "Second Wind": 19
+    },
+    "kept": {
+      "Second Wind": 19
+    },
+    "flips": 0,
+    "total": 19
+  },
+  "Dandadan S1": {
+    "wins": {
+      "Heart Monitor": 22
+    },
+    "kept": {
+      "Heart Monitor": 22,
+      "The Collapse": 22,
+      "Shooting Star": 22,
+      "Singular Peak": 22
+    },
+    "flips": 0,
+    "total": 22
+  },
+  "Erased S1": {
+    "wins": {
+      "Shooting Star": 24
+    },
+    "kept": {
+      "Shooting Star": 24
+    },
+    "flips": 0,
+    "total": 24
+  },
+  "Goblin Slayer S1": {
+    "wins": {
+      "Midseason Abyss": 20
+    },
+    "kept": {
+      "Midseason Abyss": 20,
+      "False Dawn": 3
+    },
+    "flips": 0,
+    "total": 20
+  },
+  "Goblin Slayer S2": {
+    "wins": {
+      "False Dawn": 24
+    },
+    "kept": {
+      "False Dawn": 24,
+      "Heart Monitor": 24,
+      "Death Throes": 22,
+      "Double Peak": 22,
+      "Long Goodbye": 24
+    },
+    "flips": 0,
+    "total": 24
+  },
+  "Hajime no Ippo S1": {
+    "wins": {
+      "The Collapse": 26
+    },
+    "kept": {
+      "The Collapse": 26,
+      "False Dawn": 26,
+      "Long Goodbye": 26,
+      "Double Peak": 26
+    },
+    "flips": 0,
+    "total": 26
+  },
+  "The Melancholy of Haruhi Suzumiya S1": {
+    "wins": {
+      "Heart Monitor": 28
+    },
+    "kept": {
+      "Heart Monitor": 28,
+      "The Collapse": 28,
+      "Late Fade": 28,
+      "Singular Peak": 28
+    },
+    "flips": 0,
+    "total": 28
+  },
+  "The Melancholy of Haruhi Suzumiya S2": {
+    "wins": {
+      "Shooting Star": 28
+    },
+    "kept": {
+      "Shooting Star": 28,
+      "Singular Peak": 28,
+      "The Collapse": 23,
+      "Late Fade": 1
+    },
+    "flips": 0,
+    "total": 28
+  },
+  "The Melancholy of Haruhi Suzumiya Movie 1": {
+    "wins": {
+      "The Collapse": 13,
+      "Heart Monitor": 1
+    },
+    "kept": {
+      "The Collapse": 13,
+      "Singular Peak": 4,
+      "Heart Monitor": 2,
+      "The Landmine": 1
+    },
+    "flips": 1,
+    "total": 14
+  },
+  "The Wrong Way to Use Healing Magic S1": {
+    "wins": {
+      "Double Peak": 26
+    },
+    "kept": {
+      "Double Peak": 26,
+      "False Dawn": 26,
+      "The Collapse": 4
+    },
+    "flips": 0,
+    "total": 26
+  },
+  "Heaven's Design Team S1": {
+    "wins": {
+      "Simply average": 24
+    },
+    "kept": {},
+    "flips": 0,
+    "total": 24
+  },
+  "In/Spectre S1": {
+    "wins": {
+      "The Collapse": 24
+    },
+    "kept": {
+      "The Collapse": 24,
+      "False Dawn": 24,
+      "Long Goodbye": 24,
+      "Double Peak": 24
+    },
+    "flips": 0,
+    "total": 24
+  },
+  "In/Spectre S2": {
+    "wins": {
+      "Staircase": 24
+    },
+    "kept": {
+      "Staircase": 24,
+      "Late Bloomer": 24,
+      "Slow Burn": 24,
+      "Second Wind": 24
+    },
+    "flips": 0,
+    "total": 24
+  },
+  "Log Horizon S1": {
+    "wins": {
+      "The Collapse": 50
+    },
+    "kept": {
+      "The Collapse": 50,
+      "Singular Peak": 3
+    },
+    "flips": 0,
+    "total": 50
+  },
+  "Log Horizon S2": {
+    "wins": {
+      "Simply bad": 48,
+      "Double Peak": 2
+    },
+    "kept": {
+      "Double Peak": 2
+    },
+    "flips": 2,
+    "total": 50
+  },
+  "Mato Seihei no Slave S1": {
+    "wins": {
+      "Simply average": 24
+    },
+    "kept": {},
+    "flips": 0,
+    "total": 24
+  },
+  "Meiji Gekken: 1874 S1": {
+    "wins": {
+      "Second Wind": 20
+    },
+    "kept": {
+      "Second Wind": 20,
+      "Heart Monitor": 18,
+      "Gentle Rise": 16,
+      "Late Bloomer": 3
+    },
+    "flips": 0,
+    "total": 20
+  },
+  "Metallic Rouge S1": {
+    "wins": {
+      "Simply good": 25,
+      "Sawtooth": 1
+    },
+    "kept": {
+      "Sawtooth": 1
+    },
+    "flips": 1,
+    "total": 26
+  },
+  "Nabari no Ou S1": {
+    "wins": {
+      "The Collapse": 7,
+      "Heart Monitor": 35,
+      "Shooting Star": 10
+    },
+    "kept": {
+      "The Collapse": 52,
+      "Heart Monitor": 35,
+      "Shooting Star": 38
+    },
+    "flips": 17,
+    "total": 52
+  },
+  "Naruto S1": {
+    "wins": {
+      "Heart Monitor": 61,
+      "Sawtooth": 4
+    },
+    "kept": {
+      "Heart Monitor": 65,
+      "Shooting Star": 65,
+      "Singular Peak": 65,
+      "Sawtooth": 4
+    },
+    "flips": 4,
+    "total": 65
+  },
+  "Naruto S2": {
+    "wins": {
+      "Sawtooth": 84,
+      "Heart Monitor": 4
+    },
+    "kept": {
+      "Sawtooth": 88,
+      "Heart Monitor": 88,
+      "Second Wind": 88
+    },
+    "flips": 4,
+    "total": 88
+  },
+  "Naruto S3": {
+    "wins": {
+      "Sawtooth": 81,
+      "Midseason Abyss": 7
+    },
+    "kept": {
+      "Sawtooth": 81,
+      "Midseason Abyss": 88,
+      "Heart Monitor": 88
+    },
+    "flips": 7,
+    "total": 88
+  },
+  "Next Senki Ehrgeiz S1": {
+    "wins": {
+      "Shooting Star": 24
+    },
+    "kept": {
+      "Shooting Star": 24,
+      "Singular Peak": 21
+    },
+    "flips": 0,
+    "total": 24
+  },
+  "Yahari Ore no Seishun Rabukome wa Machigatteiru S1": {
+    "wins": {
+      "Heart Monitor": 14,
+      "Second Wind": 12
+    },
+    "kept": {
+      "Heart Monitor": 26,
+      "Second Wind": 25
+    },
+    "flips": 14,
+    "total": 26
+  },
+  "Yahari Ore no Seishun Rabukome wa Machigatteiru S2": {
+    "wins": {
+      "The Collapse": 28
+    },
+    "kept": {
+      "The Collapse": 28,
+      "Singular Peak": 28
+    },
+    "flips": 0,
+    "total": 28
+  },
+  "Sakamoto Desu Ga? S1": {
+    "wins": {
+      "The Collapse": 24
+    },
+    "kept": {
+      "The Collapse": 24,
+      "Long Goodbye": 8,
+      "Heart Monitor": 8,
+      "Singular Peak": 23,
+      "Shooting Star": 7,
+      "Double Peak": 1
+    },
+    "flips": 0,
+    "total": 24
+  },
+  "Spice and Wolf S1": {
+    "wins": {
+      "Midseason Abyss": 22,
+      "Final Boss": 3
+    },
+    "kept": {
+      "Midseason Abyss": 22,
+      "Final Boss": 25
+    },
+    "flips": 3,
+    "total": 25
+  },
+  "Spice and Wolf S2": {
+    "wins": {
+      "Shooting Star": 24
+    },
+    "kept": {
+      "Shooting Star": 24,
+      "Singular Peak": 3
+    },
+    "flips": 0,
+    "total": 24
+  },
+  "Spice and Wolf S3": {
+    "wins": {
+      "Simply average": 10,
+      "Gentle Rise": 2
+    },
+    "kept": {
+      "Gentle Rise": 2
+    },
+    "flips": 2,
+    "total": 12
+  },
+  "Takt op.Destiny S1": {
+    "wins": {
+      "Final Boss": 11,
+      "Midseason Abyss": 12
+    },
+    "kept": {
+      "Final Boss": 23,
+      "Midseason Abyss": 23,
+      "Heart Monitor": 22,
+      "Double Peak": 19
+    },
+    "flips": 12,
+    "total": 23
+  },
+  "The Vampire Dies In No Time S1": {
+    "wins": {
+      "Singular Peak": 24
+    },
+    "kept": {
+      "Singular Peak": 24
+    },
+    "flips": 0,
+    "total": 24
+  },
+  "Vatican Miracle Examiner S1": {
+    "wins": {
+      "Simply average": 18,
+      "Singular Peak": 3,
+      "Midseason Abyss": 3
+    },
+    "kept": {
+      "Singular Peak": 3,
+      "Midseason Abyss": 3
+    },
+    "flips": 6,
+    "total": 24
+  },
+  "Vinland Saga S1": {
+    "wins": {
+      "Sawtooth": 35,
+      "Simply good": 5
+    },
+    "kept": {
+      "Sawtooth": 35
+    },
+    "flips": 5,
+    "total": 40
+  },
+  "Vinland Saga S2": {
+    "wins": {
+      "Heart Monitor": 47
+    },
+    "kept": {
+      "Heart Monitor": 47,
+      "Double Peak": 47,
+      "Late Bloomer": 47,
+      "Shooting Star": 47,
+      "Second Wind": 1
+    },
+    "flips": 0,
+    "total": 47
+  },
+  "Wistoria: Wand and Sword S1": {
+    "wins": {
+      "False Dawn": 3,
+      "Simply average": 10,
+      "Double Peak": 2,
+      "Heart Monitor": 7,
+      "Singular Peak": 2
+    },
+    "kept": {
+      "False Dawn": 3,
+      "Heart Monitor": 8,
+      "Double Peak": 2,
+      "Singular Peak": 2
+    },
+    "flips": 14,
+    "total": 24
+  }
+}

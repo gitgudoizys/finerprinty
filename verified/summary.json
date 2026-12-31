@@ -1,0 +1,29 @@
+{
+  "installments": 50,
+  "eligible": 39,
+  "eligible_scores": 636,
+  "all_scores": 668,
+  "parsed_inputs_equal_snapshot": true,
+  "review2_matches": 86,
+  "review3_matches": 84,
+  "traits": 74,
+  "winners_changed_between_reviews": [
+    "Dandadan S1",
+    "Healing Magic S1",
+    "Nabari no Ou S1",
+    "Next Senki Ehrgeiz S1"
+  ],
+  "match_sets_changed_between_reviews": [
+    "Next Senki Ehrgeiz S1",
+    "Vinland Saga S2"
+  ],
+  "scores_or_matches_changed_between_reviews": 19,
+  "anime_blob": "1b99afca7116789ab159858988f32a6c370d69fd",
+  "source_bytes_match": true,
+  "single_score_edits": 1234,
+  "review2_winner_flips": 93,
+  "tables_checked": 11,
+  "rows_checked": 102,
+  "cells_checked": 394,
+  "html_differences": 0
+}

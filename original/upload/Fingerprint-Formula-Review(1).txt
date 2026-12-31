@@ -1,0 +1,54 @@
+  Draft streak finder. Use K = min(7.50, median of the whole selection).
+  Compute K once for all candidate intervals. A streak is a maximal group
+  strictly above K, with at least two episodes. Surplus = sum of x−K in
+  that streak. Require average ≥ M+0.75 and surplus ≥1.50. An isolated
+  single high episode can reduce exclusivity but cannot create a streak.
+  Rank by surplus within this selection. Do not compare raw surpluses
+  across seasons. Adjacent rivals must have a valley averaging at least
+  1.00 below the weaker mean. Otherwise keep only the stronger streak
+  of that pair, in descending surplus order. Test tiny interruptions
+  separately before allowing exceptions to the strict floor.
+
+  Example scores           K       Selected stretch        Surplus
+  4 4 6 7 6 4 4            4.00    E03–05                     7.00
+  Naruto S1                7.50    E12–19 and E27–29    13.75, 5.75
+  7 7 7 7 7 7              7.00    none                         —
+  8 8 8 8 8 10             7.50    full run scores 5.00 but fails
+                                   the separate prominence test
+
+  Within one selection, five 8s score 2.50. Including the 10 adds 2.50.
+  K can change when a new review changes the whole selection's median.
+  For an immutable historical streak value, freeze its K when first
+  recorded, or use a separate additive quality score such as sum((x/10)^4).
+  The latter gives each 8 a value of 0.4096 and each 10 exactly 1.00.
+  My preference is the simpler shared K for comparisons in a single review.
+
+A13 Shooting Star
+  One dominant interior streak. Require its mean ≥ max(O,E)+0.60.
+  If a second separated streak has at least half its surplus, prioritize
+  testing the multiple-peak patterns. Give no Shooting Star headline when
+  two or more independent peaks qualify as A14 or A15.
+  Height = up(top mean−M,0.75,2.50). Edge contrast = up(top mean−max(O,E),
+  0.60,2.50). Exclusivity = 1−runner-up surplus/top surplus, missing = 1.
+  Surrounding stability = down(S outside the streak,0.50,1.75).
+
+A14 Twin Peaks
+  Two independent peaks with intervening valley. For a third peak whose
+  mean is within 0.50 of the weaker peak and whose surplus reaches half
+  that weaker peak's surplus, try A15 first. A broad low middle with
+  strong edges belongs to A17 or A18 if the only peaks touch both ends.
+  Valley = up(weaker mean−valley mean,1,3). Balance = down(difference
+  between peak means,0,2). Height = up(weaker mean−M,0.75,2).
+  Sustained exclusivity = up(weaker mean−third mean,0,1.50), full if absent.
+  Individual exclusivity = up(lower of the two maxima−best outside score,
+  0,0.75). Duration = up(combined fraction of episodes,0.10,0.50).
+  Heights and durations are distinct. Unequal lengths are permitted.
+
+A15 Mountain Range    /    exploratory
+  At least three separated, sustained peaks. Require a third as competitive
+  as specified in A14. Count all independent peaks meeting that comparison.
+  Count = up(number of peaks,2,5). Prominence = up(median peak mean−M,
+  0.75,2). Separation = up(mean valley depth below weaker neighbors,1,3).
+  Coverage = up(fraction of episodes in these peaks,0.15,0.60).
+
+A16 The Landmine

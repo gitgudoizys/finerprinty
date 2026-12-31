@@ -1,0 +1,138 @@
+{
+  "file": "Fingerprint-Review-3.html",
+  "tables": [
+    {
+      "table": 1,
+      "heading": [
+        "Outside score",
+        "Distance below 8.00",
+        "Deduction"
+      ],
+      "rows": 6,
+      "cells": 18,
+      "differences": 0
+    },
+    {
+      "table": 2,
+      "heading": [
+        "Local peak score",
+        "Draft 1",
+        "Review 2 full trial",
+        "Without old bonus",
+        "New penalty",
+        "Result"
+      ],
+      "rows": 2,
+      "cells": 12,
+      "differences": 0
+    },
+    {
+      "table": 3,
+      "heading": [
+        "Length rule",
+        "Log Horizon S2",
+        "Wistoria",
+        "Runs with X Peak",
+        "New winners vs. 12%"
+      ],
+      "rows": 5,
+      "cells": 25,
+      "differences": 0
+    },
+    {
+      "table": 4,
+      "heading": [
+        "Installment",
+        "At 12%",
+        "Under this alternative"
+      ],
+      "rows": 4,
+      "cells": 12,
+      "differences": 0
+    },
+    {
+      "table": 5,
+      "heading": [
+        "Installment",
+        "At 12%",
+        "Under this alternative"
+      ],
+      "rows": 7,
+      "cells": 21,
+      "differences": 0
+    },
+    {
+      "table": 6,
+      "heading": [
+        "Installment",
+        "At 12%",
+        "Under this alternative"
+      ],
+      "rows": 6,
+      "cells": 18,
+      "differences": 0
+    },
+    {
+      "table": 7,
+      "heading": [
+        "Installment",
+        "At 12%",
+        "Under this alternative"
+      ],
+      "rows": 9,
+      "cells": 27,
+      "differences": 0
+    },
+    {
+      "table": 8,
+      "heading": [
+        "Nabari",
+        "Collapse",
+        "Heart Monitor",
+        "Shooting Star",
+        "Winner"
+      ],
+      "rows": 4,
+      "cells": 20,
+      "differences": 0
+    },
+    {
+      "table": 9,
+      "heading": [
+        "Installment",
+        "Review 2 full trial",
+        "Revised test"
+      ],
+      "rows": 4,
+      "cells": 12,
+      "differences": 0
+    },
+    {
+      "table": 10,
+      "heading": [
+        "Installment",
+        "Local peaks",
+        "Inside low",
+        "Outside high",
+        "New deduction",
+        "Width deduction",
+        "Revised points"
+      ],
+      "rows": 16,
+      "cells": 112,
+      "differences": 0
+    },
+    {
+      "table": 11,
+      "heading": [
+        "Installment",
+        "Review 2 full trial",
+        "Revised test"
+      ],
+      "rows": 39,
+      "cells": 117,
+      "differences": 0
+    }
+  ],
+  "differences": []
+}

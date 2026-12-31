@@ -1,0 +1,622 @@
+[
+  [
+    [
+      "6.99",
+      "1.01",
+      "0"
+    ],
+    [
+      "7.00",
+      "1.00",
+      "−3"
+    ],
+    [
+      "7.25",
+      "0.75",
+      "−6"
+    ],
+    [
+      "7.50",
+      "0.50",
+      "−9"
+    ],
+    [
+      "7.75",
+      "0.25",
+      "−12"
+    ],
+    [
+      "8.00 or higher",
+      "0 or less",
+      "−15"
+    ]
+  ],
+  [
+    [
+      "Haruhi S1",
+      "71.32",
+      "56.32",
+      "56.32",
+      "−15",
+      "41.32"
+    ],
+    [
+      "Haruhi S2",
+      "83.17",
+      "83.17",
+      "68.17",
+      "−12",
+      "56.17"
+    ]
+  ],
+  [
+    [
+      "12%",
+      "Simply bad",
+      "Simply average",
+      "16",
+      "Baseline"
+    ],
+    [
+      "8% / 2",
+      "Double Peak 53.86",
+      "Simply average",
+      "19",
+      "Log Horizon S2"
+    ],
+    [
+      "8%",
+      "Double Peak 53.86",
+      "Double Peak 50.06",
+      "20",
+      "Erased S1, Log Horizon S2, Wistoria: Wand and Sword S1"
+    ],
+    [
+      "2 eps",
+      "Double Peak 53.86",
+      "Simply average",
+      "21",
+      "Log Horizon S2"
+    ],
+    [
+      "1 ep",
+      "Double Peak 53.86",
+      "Double Peak 50.06",
+      "22",
+      "Erased S1, Log Horizon S2, Wistoria: Wand and Sword S1"
+    ]
+  ],
+  [
+    [
+      "Log Horizon S1",
+      "None",
+      "Singular Peak E13–E14 · 46.90"
+    ],
+    [
+      "Log Horizon S2",
+      "None",
+      "Double Peak E01–E03 + E22–E23 · 53.86"
+    ],
+    [
+      "Naruto S1",
+      "Singular Peak E12–E19 · 47.06",
+      "Double Peak E12–E19 + E27–E29 · 63.03"
+    ],
+    [
+      "Naruto S2",
+      "None",
+      "Double Peak E38–E43 + E45–E48 · 59.79"
+    ]
+  ],
+  [
+    [
+      "Erased S1",
+      "None",
+      "Triple Peak E03 + E06 + E10 · 80.45"
+    ],
+    [
+      "Log Horizon S1",
+      "None",
+      "Singular Peak E13–E14 · 46.90"
+    ],
+    [
+      "Log Horizon S2",
+      "None",
+      "Double Peak E01–E03 + E22–E23 · 53.86"
+    ],
+    [
+      "Naruto S1",
+      "Singular Peak E12–E19 · 47.06",
+      "Double Peak E12–E19 + E27–E29 · 63.03"
+    ],
+    [
+      "Naruto S2",
+      "None",
+      "Double Peak E38–E43 + E45–E48 · 59.79"
+    ],
+    [
+      "Takt op.Destiny S1",
+      "Double Peak E01–E02 + E09–E10 · 48.72",
+      "None"
+    ],
+    [
+      "Wistoria: Wand and Sword S1",
+      "None",
+      "Double Peak E01–E02 + E07 · 50.06"
+    ]
+  ],
+  [
+    [
+      "Log Horizon S1",
+      "None",
+      "Singular Peak E13–E14 · 46.90"
+    ],
+    [
+      "Log Horizon S2",
+      "None",
+      "Double Peak E01–E03 + E22–E23 · 53.86"
+    ],
+    [
+      "Nabari no Ou S1",
+      "None",
+      "Double Peak E06–E07 + E09–E10 · 47.10"
+    ],
+    [
+      "Naruto S1",
+      "Singular Peak E12–E19 · 47.06",
+      "Double Peak E12–E19 + E27–E29 · 63.03"
+    ],
+    [
+      "Naruto S2",
+      "None",
+      "Triple Peak E13–E15 + E38–E43 + E45–E48 · 58.42"
+    ],
+    [
+      "Naruto S3",
+      "None",
+      "Triple Peak E01–E03 + E26–E30 + E39–E41 · 43.39"
+    ]
+  ],
+  [
+    [
+      "Erased S1",
+      "None",
+      "Triple Peak E03 + E06 + E10 · 80.45"
+    ],
+    [
+      "Log Horizon S1",
+      "None",
+      "Singular Peak E13–E14 · 46.90"
+    ],
+    [
+      "Log Horizon S2",
+      "None",
+      "Double Peak E01–E03 + E22–E23 · 53.86"
+    ],
+    [
+      "Nabari no Ou S1",
+      "None",
+      "Quintuple Peak E02 + E06–E07 + E09–E10 + E12 + E14–E15 · 52.97"
+    ],
+    [
+      "Naruto S1",
+      "Singular Peak E12–E19 · 47.06",
+      "Double Peak E12–E19 + E27–E29 · 63.03"
+    ],
+    [
+      "Naruto S2",
+      "None",
+      "Triple Peak E13–E15 + E38–E43 + E45–E48 · 58.42"
+    ],
+    [
+      "Naruto S3",
+      "None",
+      "Triple Peak E01–E03 + E26–E30 + E39–E41 · 43.39"
+    ],
+    [
+      "Takt op.Destiny S1",
+      "Double Peak E01–E02 + E09–E10 · 48.72",
+      "None"
+    ],
+    [
+      "Wistoria: Wand and Sword S1",
+      "None",
+      "Double Peak E01–E02 + E07 · 50.06"
+    ]
+  ],
+  [
+    [
+      "Review 2",
+      "50.00",
+      "63.41",
+      "62.13",
+      "Heart Monitor"
+    ],
+    [
+      "Only quiet halves",
+      "50.00",
+      "61.24",
+      "62.13",
+      "Shooting Star"
+    ],
+    [
+      "Only restore Collapse",
+      "63.82",
+      "63.41",
+      "62.13",
+      "The Collapse"
+    ],
+    [
+      "All changes",
+      "63.82",
+      "61.24",
+      "62.13",
+      "The Collapse"
+    ]
+  ],
+  [
+    [
+      "Dandadan S1",
+      "Heart Monitor 89.78",
+      "The Collapse 90.00"
+    ],
+    [
+      "Healing Magic S1",
+      "Double Peak 95.04",
+      "False Dawn 80.09"
+    ],
+    [
+      "Nabari no Ou S1",
+      "Heart Monitor 63.41",
+      "The Collapse 63.82"
+    ],
+    [
+      "Next Senki Ehrgeiz S1",
+      "Shooting Star 70.24",
+      "Singular Peak 43.35"
+    ]
+  ],
+  [
+    [
+      "Angel Beats! S1",
+      "E01–E03 + E05–E09",
+      "8.5",
+      "8.25",
+      "12",
+      "10",
+      "47.55"
+    ],
+    [
+      "BlueLock S1",
+      "E04–E06 + E12–E17",
+      "8.25",
+      "9.5",
+      "15",
+      "0",
+      "56.09"
+    ],
+    [
+      "Dandadan S1",
+      "E06–E09",
+      "7.25",
+      "8.5",
+      "15",
+      "0",
+      "44.68"
+    ],
+    [
+      "Goblin Slayer S2",
+      "E01–E03 + E06–E07",
+      "7.5",
+      "7.5",
+      "15",
+      "0",
+      "54.96"
+    ],
+    [
+      "Hajime no Ippo S1",
+      "E01–E03 + E10–E11",
+      "6.5",
+      "6.5",
+      "15",
+      "0",
+      "49.20"
+    ],
+    [
+      "Haruhi Suzumiya S1",
+      "E03–E06",
+      "6.5",
+      "7.25",
+      "15",
+      "0",
+      "41.32"
+    ],
+    [
+      "Haruhi Suzumiya S2",
+      "E06–E10",
+      "6.5",
+      "6.25",
+      "12",
+      "0",
+      "56.17"
+    ],
+    [
+      "Healing Magic S1",
+      "E01–E03 + E07–E09",
+      "6.5",
+      "6.25",
+      "12",
+      "0",
+      "68.04"
+    ],
+    [
+      "In/Spectre S1",
+      "E01–E03 + E06–E07",
+      "7",
+      "6.75",
+      "12",
+      "0",
+      "57.83"
+    ],
+    [
+      "Naruto S1",
+      "E12–E19",
+      "7.75",
+      "10",
+      "15",
+      "0",
+      "47.06"
+    ],
+    [
+      "Next Senki Ehrgeiz S1",
+      "E09–E11",
+      "8",
+      "7.75",
+      "12",
+      "0",
+      "43.35"
+    ],
+    [
+      "Oregairu S2",
+      "E06–E09",
+      "8.5",
+      "9",
+      "15",
+      "0",
+      "41.24"
+    ],
+    [
+      "Sakamoto Desu Ga? S1",
+      "E04–E07",
+      "7",
+      "8",
+      "15",
+      "0",
+      "39.23"
+    ],
+    [
+      "Takt op.Destiny S1",
+      "E01–E02 + E09–E10",
+      "7.25",
+      "10",
+      "15",
+      "0",
+      "48.72"
+    ],
+    [
+      "The Vampire Dies S1",
+      "E06–E07",
+      "7.25",
+      "7.5",
+      "15",
+      "0",
+      "43.97"
+    ],
+    [
+      "Vinland Saga S2",
+      "E08–E10 + E21–E23",
+      "8.25",
+      "9",
+      "15",
+      "0",
+      "63.33"
+    ]
+  ],
+  [
+    [
+      "Akashic Records S1",
+      "The Collapse 80.16 / False Dawn 68.88 / Long Goodbye 63.75",
+      "The Collapse 80.16 / False Dawn 68.88 / Long Goodbye 63.75"
+    ],
+    [
+      "Angel Beats! S1",
+      "The Collapse 85.70 / Heart Monitor 65.44 / Double Peak 59.55 E01–E03 + E05–E09 / Long Goodbye 55.74",
+      "The Collapse 85.70 / Heart Monitor 65.44 / Long Goodbye 55.74 / Double Peak 47.55 E01–E03 + E05–E09"
+    ],
+    [
+      "BlueLock S1",
+      "Heart Monitor 69.89 / Double Peak 67.76 E04–E06 + E12–E17 / The Collapse 66.95 / Shooting Star 63.02 E12–E19",
+      "Heart Monitor 69.89 / The Collapse 66.95 / Shooting Star 63.02 E12–E19 / Double Peak 56.09 E04–E06 + E12–E17"
+    ],
+    [
+      "BlueLock S2",
+      "Second Wind 91.56 / Slow Burn 62.85 / Late Bloomer 61.61 / Final Boss 52.32 E14",
+      "Second Wind 91.56 / Slow Burn 62.85 / Late Bloomer 61.61 / Final Boss 52.32 E14"
+    ],
+    [
+      "Cyberpunk S1",
+      "Second Wind 70.56",
+      "Second Wind 70.56"
+    ],
+    [
+      "Dandadan S1",
+      "Heart Monitor 89.78 / The Collapse 75.00 / Shooting Star 71.30 E06–E09 / Singular Peak 59.68 E06–E09",
+      "The Collapse 90.00 / Heart Monitor 89.78 / Shooting Star 71.30 E06–E09 / Singular Peak 44.68 E06–E09"
+    ],
+    [
+      "Erased S1",
+      "Shooting Star 61.65 E03–E06",
+      "Shooting Star 61.65 E03–E06"
+    ],
+    [
+      "Goblin Slayer S1",
+      "Midseason Abyss 75.33",
+      "Midseason Abyss 75.33"
+    ],
+    [
+      "Goblin Slayer S2",
+      "False Dawn 91.42 / Heart Monitor 83.70 / Death Throes 81.88 E06–E12 / Double Peak 69.96 E01–E03 + E06–E07 / Long Goodbye 65.71",
+      "False Dawn 91.42 / Death Throes 81.88 E06–E12 / Heart Monitor 83.70 / Long Goodbye 65.71 / Double Peak 54.96 E01–E03 + E06–E07"
+    ],
+    [
+      "Hajime no Ippo S1",
+      "The Collapse 86.16 / False Dawn 73.45 / Long Goodbye 70.23 / Double Peak 64.20 E01–E03 + E10–E11",
+      "The Collapse 86.16 / False Dawn 73.45 / Long Goodbye 70.23 / Double Peak 49.20 E01–E03 + E10–E11"
+    ],
+    [
+      "Haruhi Suzumiya S1",
+      "Heart Monitor 84.76 / The Collapse 79.30 / Late Fade 64.86 / Singular Peak 56.32 E03–E06",
+      "Heart Monitor 84.76 / The Collapse 79.30 / Late Fade 64.86 / Singular Peak 41.32 E03–E06"
+    ],
+    [
+      "Haruhi Suzumiya S2",
+      "Shooting Star 89.60 E06–E10 / Singular Peak 83.17 E06–E10 / The Collapse 71.84",
+      "Shooting Star 89.60 E06–E10 / The Collapse 71.84 / Singular Peak 56.17 E06–E10"
+    ],
+    [
+      "Haruhi Suzumiya Movie 1",
+      "The Collapse 78.37",
+      "The Collapse 78.37"
+    ],
+    [
+      "Healing Magic S1",
+      "Double Peak 95.04 E01–E03 + E07–E09 / False Dawn 80.09",
+      "False Dawn 80.09 / Double Peak 68.04 E01–E03 + E07–E09"
+    ],
+    [
+      "Heaven's Design Team S1",
+      "Simply average",
+      "Simply average"
+    ],
+    [
+      "In/Spectre S1",
+      "The Collapse 82.76 / False Dawn 75.32 / Long Goodbye 72.47 / Double Peak 69.83 E01–E03 + E06–E07",
+      "The Collapse 82.76 / False Dawn 75.32 / Long Goodbye 72.47 / Double Peak 57.83 E01–E03 + E06–E07"
+    ],
+    [
+      "In/Spectre S2",
+      "Staircase 78.19 / Late Bloomer 79.78 / Slow Burn 79.06 / Second Wind 78.15",
+      "Staircase 78.19 / Late Bloomer 79.78 / Slow Burn 79.06 / Second Wind 78.15"
+    ],
+    [
+      "Log Horizon S1",
+      "The Collapse 80.81",
+      "The Collapse 80.81"
+    ],
+    [
+      "Log Horizon S2",
+      "Simply bad",
+      "Simply bad"
+    ],
+    [
+      "Mato Seihei no Slave S1",
+      "Simply average",
+      "Simply average"
+    ],
+    [
+      "Meiji Gekken S1",
+      "Second Wind 78.58 / Heart Monitor 64.18 / Gentle Rise 50.44",
+      "Second Wind 78.58 / Heart Monitor 63.29 / Gentle Rise 50.44"
+    ],
+    [
+      "Metallic Rouge S1",
+      "Simply good",
+      "Simply good"
+    ],
+    [
+      "Nabari no Ou S1",
+      "Heart Monitor 63.41 / Shooting Star 62.13 E06–E14 / The Collapse 50.00",
+      "The Collapse 63.82 / Shooting Star 62.13 E06–E14 / Heart Monitor 61.24"
+    ],
+    [
+      "Naruto S1",
+      "Heart Monitor 74.51 / Shooting Star 66.39 E08–E19 / Singular Peak 62.06 E12–E19",
+      "Heart Monitor 74.51 / Shooting Star 66.39 E08–E19 / Singular Peak 47.06 E12–E19"
+    ],
+    [
+      "Naruto S2",
+      "Sawtooth 84.83 E09–E12, E20–E23, E24–E27, E31–E35, E37–E44 / Heart Monitor 81.34 / Second Wind 62.73",
+      "Sawtooth 84.83 E09–E12, E20–E23, E24–E27, E31–E35, E37–E44 / Heart Monitor 81.34 / Second Wind 62.73"
+    ],
+    [
+      "Naruto S3",
+      "Sawtooth 72.55 E24–E28, E32–E36, E38–E41, E42–E45 / Midseason Abyss 71.38 / Heart Monitor 65.35",
+      "Sawtooth 72.55 E24–E28, E32–E36, E38–E41, E42–E45 / Midseason Abyss 71.38 / Heart Monitor 65.35"
+    ],
+    [
+      "Next Senki Ehrgeiz S1",
+      "Shooting Star 70.24 E07–E10 / Singular Peak 55.35 E09–E11",
+      "Singular Peak 43.35 E09–E11"
+    ],
+    [
+      "Oregairu S1",
+      "Second Wind 65.25 / Heart Monitor 65.17",
+      "Second Wind 65.25 / Heart Monitor 64.92"
+    ],
+    [
+      "Oregairu S2",
+      "The Collapse 73.90 / Singular Peak 56.24 E06–E09",
+      "The Collapse 73.90 / Singular Peak 41.24 E06–E09"
+    ],
+    [
+      "Sakamoto Desu Ga? S1",
+      "The Collapse 84.39 / Singular Peak 54.23 E04–E07",
+      "The Collapse 84.39 / Singular Peak 39.23 E04–E07"
+    ],
+    [
+      "Spice and Wolf S1",
+      "Midseason Abyss 65.79 / Final Boss 60.53 E13",
+      "Midseason Abyss 65.79 / Final Boss 60.53 E13"
+    ],
+    [
+      "Spice and Wolf S2",
+      "Shooting Star 73.66 E03–E06",
+      "Shooting Star 73.66 E03–E06"
+    ],
+    [
+      "Spice and Wolf S3",
+      "Simply average",
+      "Simply average"
+    ],
+    [
+      "Takt op.Destiny S1",
+      "Final Boss 83.22 E12 / Midseason Abyss 83.21 / Heart Monitor 78.67 / Double Peak 58.72 E01–E02 + E09–E10",
+      "Final Boss 83.22 E12 / Midseason Abyss 83.21 / Heart Monitor 78.67 / Double Peak 48.72 E01–E02 + E09–E10"
+    ],
+    [
+      "The Vampire Dies S1",
+      "Singular Peak 58.97 E06–E07",
+      "Singular Peak 43.97 E06–E07"
+    ],
+    [
+      "Vatican Miracle Examiner S1",
+      "Simply average",
+      "Simply average"
+    ],
+    [
+      "Vinland Saga S1",
+      "Sawtooth 76.78 E01–E05, E16–E22",
+      "Sawtooth 76.78 E01–E05, E16–E22"
+    ],
+    [
+      "Vinland Saga S2",
+      "Heart Monitor 88.09 / Double Peak 73.33 E08–E10 + E21–E23 / Late Bloomer 68.30 / Shooting Star 56.70 E05–E12",
+      "Heart Monitor 88.09 / Late Bloomer 68.30 / Double Peak 63.33 E08–E10 + E21–E23"
+    ],
+    [
+      "Wistoria: Wand and Sword S1",
+      "Simply average",
+      "Simply average"
+    ]
+  ]
+]
