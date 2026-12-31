@@ -813,6 +813,20 @@ def peak_adjustment(excess):
     return 10 * up(excess, 0, 2) - 5 * down(excess, 0, 0.25)
 
 
+def peak_height_points(excess, outside_lead, compare_outside=False):
+    """Optional experiment. Split the height bonus between two reference levels."""
+    average = peak_adjustment(excess)
+    if not compare_outside:
+        return average
+    return average / 2 + 5 * max(-1, min(1, outside_lead))
+
+
+def fade_components(q, opening, middle):
+    """Fractions of the available Late Fade points, in rule 9 order."""
+    return (up(q['g'], 1.25, 3), up(q['p'], 0.5, 1),
+            down(abs(opening - middle), 0, 1.25), q['fit'])
+
+
 def score_collapse(q, split):
     """Replace the historical abruptness component while keeping its weight."""
     margin = min(split['j'], split['d']) - split['A0']
@@ -946,6 +960,17 @@ def legacy_land(x, relax=False):
                 o.append(dict(id=16, reg=ran(i + 1, j), qty=l, pts=pts))
     return o
 
+def landmine_volatility(before, after, share):
+    """Measure relative movement removed per fraction cut, then check the remainder."""
+    reduction = (before - after) / before if before else 0
+    per_share = reduction / share
+    # Full credit when the percentage drop is three times the percentage cut.
+    # Use the existing steady-run and Heart Monitor movement thresholds.
+    quiet = down(after, 0.73, 1.14)
+    return dict(removed_share=share, relative_drop=reduction, drop_per_share=per_share,
+                quiet_factor=quiet, volatility_points=25 * up(per_share, 0, 3) * quiet)
+
+
 def land(x):
     """Find all short, internal dips separated from the rest by a common gap."""
     # Every valid partition is a cut between consecutive sorted scores.
@@ -972,13 +997,12 @@ def land(x):
         before = movement(x)
         after = movement(rest)
         gap = floor - mean(ranked[:count])
-        # Equal credit for depth and for the movement removed by all dips.
         depth = 25 * up(gap, 1.5, 4)
-        volatility = 25 * up(before - after, 0, 0.5)
-        candidates.append(dict(id=16, qty=count, pts=50 + depth + volatility,
+        volatility = landmine_volatility(before, after, count / len(x))
+        candidates.append(dict(id=16, qty=count, pts=50 + depth + volatility['volatility_points'],
                                reg=', '.join(ran(i + 1, j) for i, j in runs),
                                scores=[v for v in x if v <= low], floor=floor,
-                               depth_points=depth, volatility_points=volatility,
+                               depth_points=depth, **volatility,
                                min_gap=floor - low, mean_gap=gap,
                                movement_before=before, movement_after=after))
     return candidates
@@ -998,7 +1022,7 @@ def cuts(s, z):
 def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=True,
           relax=False, collapse=True, compress=True, star_on=True, death_on=True,
           stair=True, ab=True, *, length='12%', neg=False, cut=False, edge=0,
-          quiet=False, priority=0, zero=True, height=0.75, revised=False):
+          quiet=False, priority=0, zero=True, height=0.75, revised=False, compare_outside=False):
     s = data[i]
     x = s['scores']
     n = len(x)
@@ -1014,16 +1038,18 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
         pts = l + (h - l) * sum((v * r for v, r in zip(w, cs))) / 100
         pp = kw['peaks']
         ps = pp[:2] if a == 14 else pp
+        hi = set(j for p in ps for j in range(p[0], p[1]))
+        top = max(v for j, v in enumerate(x) if j not in hi)
         if revised:
-            excess = min(p[2] for p in ps) - M - height
-            adjustment = peak_adjustment(excess)
-            kw.update(height_excess=excess, height_adjustment=adjustment)
+            peak_mean = min(p[2] for p in ps)
+            excess = peak_mean - M - height
+            adjustment = peak_height_points(excess, peak_mean - top, compare_outside)
+            kw.update(height_excess=excess, height_adjustment=adjustment,
+                      weakest_mean=peak_mean, outside_lead=peak_mean - top)
             pts += adjustment
-        hi = set((j for p in ps for j in range(p[0], p[1])))
         # Review 3 replaces positive exclusivity credit with a graduated deduction.
         if neg:
             weak = min((x[j] for j in hi))
-            top = max((v for j, v in enumerate(x) if j not in hi))
             rivals = [j + 1 for j, v in enumerate(x) if j not in hi and v >= weak - 1 - eps]
             deduction = outside_penalty(weak, top)
             exclusion = (15 if a == 13 else 10 * cs[3] + 5 * cs[4] if a == 14 else 0) if zero else 0
@@ -1071,8 +1097,13 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
     if not veto_fade and C >= O - (fade if full else 0.5) - eps and (C - E >= 0.75 - eps):
         for q in s['splits']:
             if 3 * q['b'] >= 2 * n and q['ok'] and (q['s'] == -1) and (q['g'] >= 1.25 - eps) and (min(q['j'], q['d']) >= 0):
-                pts = 45 + 45 * (0.35 * up(q['g'], 1.25, 3) + 0.3 * up(q['p'], 0.5, 1) + 0.2 * down(abs(O - C), 0, 1.25) + 0.15 * q['fit'])
-                out.append(dict(id=9, pts=pts, b=q['b'], qty=q['left'] + q['right']))
+                gap, support, stability, fit = fade_components(q, O, C)
+                pts = 45 + 45 * (0.35 * gap + 0.3 * support + 0.2 * stability + 0.15 * fit)
+                fade_match = dict(id=9, pts=pts, b=q['b'], qty=q['left'] + q['right'])
+                if revised:
+                    fade_match.update(gap_points=15.75 * gap, support_points=13.5 * support,
+                                      stability_points=9 * stability, fit_points=6.75 * fit)
+                out.append(fade_match)
     lift = x[-1] - mean(x[:-1])
     rec = x[-1] - max(x[:-1])
     if lift > 1.55 + eps:
@@ -1172,10 +1203,11 @@ def diff(fn):
 
 
 def runset(length="9%", neg=True, cut=True, edge=0.5, quiet=False, priority=5,
-           zero=True, *, height=1.0, revised=True):
+           zero=True, *, height=1.0, revised=True, compare_outside=False):
     """Current classifier. Height controls both peak eligibility and strength."""
     return {i: trial(i, length=length, height=height, revised=revised, neg=neg,
-                     cut=cut, edge=edge, quiet=quiet, priority=priority, zero=zero)
+                     cut=cut, edge=edge, quiet=quiet, priority=priority, zero=zero,
+                     compare_outside=compare_outside)
             for i in order}
 
 
@@ -1355,19 +1387,44 @@ def write_peak_trials(path, current):
                 writer.writerow([data[i]["id"], label, tag(table, i), pname(table, i)])
 
 
+def write_peak_comparison(path, current):
+    """Compare height scoring on identical peak regions, including non-winners."""
+    alternative = runset(compare_outside=True)
+    with path.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["Installment", "Pattern", "Episodes", "Season mean", "Weakest peak mean",
+                         "Lowest inside", "Highest outside", "Mean minus highest outside",
+                         "Exclusivity penalty", "Coverage penalty", "Current height points",
+                         "Trial height points", "Current score", "Trial score",
+                         "Current winner", "Trial winner"])
+        for i in order:
+            for name, q in current[i].items():
+                if "weakest_mean" not in q:
+                    continue
+                trial_peak = alternative[i][name]
+                writer.writerow([data[i]["id"], name, q["reg"], F(data[i]["M"]),
+                                 F(q["weakest_mean"]), q["weak"], q["top"], F(q["outside_lead"]),
+                                 q["deduction"], 10 if 2*q["qty"] > data[i]["n"] else 0,
+                                 F(q["height_adjustment"]), F(trial_peak["height_adjustment"]),
+                                 grade(q), grade(trial_peak), head(i, current[i]), head(i, alternative[i])])
+
+
 def write_landmines(path):
-    """Show the former primary score for each Landmine trait."""
+    """Show how the fraction removed and remaining movement affect each trait."""
     with path.open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
         writer.writerow(["Installment", "Episodes", "Scores", "Lowest remaining",
                          "Minimum gap", "Mean gap", "Movement before", "Movement after",
+                         "Fraction removed", "Fractional drop", "Drop per share", "Quiet factor",
                          "Base", "Depth points", "Volatility points", "Total"])
         for i in order:
             q = data[i]["landmine"]
             if q:
                 writer.writerow([data[i]["id"], q["reg"], ", ".join(map(str, q["scores"])),
                                  q["floor"], q["min_gap"], q["mean_gap"], q["movement_before"],
-                                 q["movement_after"], 50, q["depth_points"], q["volatility_points"],
+                                 q["movement_after"], q["removed_share"], q["relative_drop"],
+                                 q["drop_per_share"], q["quiet_factor"], 50,
+                                 q["depth_points"], q["volatility_points"],
                                  q["pts"]])
 
 
@@ -1385,6 +1442,7 @@ def main():
     b = base()
     current = runset()
     write_peak_trials(args.out / "peak_trials.csv", current)
+    write_peak_comparison(args.out / "peak_exclusivity.csv", current)
     write_landmines(args.out / "landmines.csv")
     scenarios = {name: review3(name) for name in LENGTHS}
     t = scenarios["12%"]

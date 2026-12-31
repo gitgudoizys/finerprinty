@@ -17,14 +17,32 @@ class ShapeTests(unittest.TestCase):
         self.assertEqual(pair['reg'], 'E10–E11')
 
     def test_landmine_strength(self):
-        # At fixed depth, a dip that accounts for more movement earns more.
+        # Removing the sole source of movement earns full credit at either length.
         single, = f.land([7, 5, 7] + [7] * 17)
         shorter, = f.land([7, 5, 7] + [7] * 9)
-        self.assertLess(single['pts'], shorter['pts'])
+        self.assertEqual(single['pts'], shorter['pts'])
+        self.assertEqual(shorter['volatility_points'], 25)
         # At the same (capped) movement credit, greater depth still earns more.
         shallow, = f.land([7, 5.5, 7, 7, 7, 7])
         deep, = f.land([7, 4, 7, 7, 7, 7])
         self.assertLess(shallow['pts'], deep['pts'])
+
+    def test_landmine_normalization(self):
+        # Same proportional drop and removed share, different residual volatility.
+        noisy = f.landmine_volatility(1.70, 1.40, 0.10)
+        quiet = f.landmine_volatility(0.85, 0.70, 0.10)
+        self.assertAlmostEqual(noisy['drop_per_share'], quiet['drop_per_share'])
+        self.assertEqual(noisy['volatility_points'], 0)
+        self.assertAlmostEqual(quiet['volatility_points'], 25 * (0.15 / 0.85) / 0.30)
+        # Doubling both the reduction and the share earns the same points.
+        small = f.landmine_volatility(0.8, 0.72, 0.05)
+        large = f.landmine_volatility(0.9, 0.72, 0.10)
+        self.assertAlmostEqual(small['volatility_points'], large['volatility_points'])
+        self.assertAlmostEqual(f.landmine_volatility(0.8, 0.72, 0.10)['volatility_points'],
+                               small['volatility_points'] / 2)
+        self.assertEqual(f.landmine_volatility(0.5, 0.6, 0.1)['volatility_points'], 0)
+        self.assertEqual(f.landmine_volatility(0, 0, 0.1)['volatility_points'], 0)
+        self.assertAlmostEqual(f.landmine_volatility(2, 0.935, 0.1)['quiet_factor'], 0.5)
 
     def test_shooting_star_edges(self):
         # Only E03–E04 can clear both edges.
@@ -44,6 +62,8 @@ class ShapeTests(unittest.TestCase):
     def test_peak_margin(self):
         for excess, adjustment in [(0, -5), (0.25, 1.25), (0.5, 2.5), (1, 5), (2, 10), (3, 10)]:
             self.assertEqual(f.peak_adjustment(excess), adjustment)
+        for lead, delta in [(-2, -5), (-0.5, -2.5), (0, 0), (0.5, 2.5), (2, 5)]:
+            self.assertEqual(f.peak_height_points(1, lead, True), 2.5 + delta)
 
     def test_collapse_bonus_replaces_old_credit(self):
         for margin, bonus in [(0.25, 0), (0.5, 0), (1, 3.375), (1.5, 6.75), (3, 6.75)]:
@@ -77,12 +97,18 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(nabari['The Collapse']['crash_bonus'], 0)
         self.assertEqual(f.grade(nabari['The Collapse']), '62.84')
         self.assertEqual(nabari['Late Fade']['b'], 18)
+        fade = nabari['Late Fade']
+        self.assertAlmostEqual(fade['gap_points'], 0.625)
+        self.assertAlmostEqual(fade['support_points'], 10.125)
+        self.assertAlmostEqual(fade['stability_points'], 8.292857142857)
+        self.assertAlmostEqual(fade['fit_points'], 2.41116751269)
+        self.assertAlmostEqual(fade['pts'], 45 + sum(v for k, v in fade.items() if k.endswith('_points')))
         for season in (1, 2, 3):
             self.assertNotIn('The Collapse', self.current[self.index[f'Naruto S{season}']])
 
     def test_landmine_is_secondary(self):
-        expected = {'Haruhi Suzumiya S1': '63.22', 'Haruhi Suzumiya Movie 1': '75.00',
-                    'Log Horizon S1': '56.81', 'Naruto S1': '78.81'}
+        expected = {'Haruhi Suzumiya S1': '50.00', 'Haruhi Suzumiya Movie 1': '62.45',
+                    'Log Horizon S1': '56.12', 'Naruto S1': '58.12'}
         matches = {}
         for i in f.order:
             self.assertNotIn('The Landmine', self.current[i])
@@ -98,7 +124,8 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(mine['reg'], 'E02, E11, E20, E31')
         self.assertEqual(mine['min_gap'], 1.75)
         self.assertEqual(mine['depth_points'], 8.125)
-        self.assertAlmostEqual(mine['volatility_points'], 20.6862745098)
+        self.assertEqual(mine['volatility_points'], 0)
+        self.assertAlmostEqual(mine['drop_per_share'], 2.1979166667)
         self.assertEqual(mine['movement_before'], f.data[i]['A'])
         self.assertAlmostEqual(mine['movement_after'], 37 / 30)
         self.assertEqual(self.current[i]['Double Peak']['reg'], 'E12–E19 + E27–E29')
@@ -114,6 +141,24 @@ class SnapshotTests(unittest.TestCase):
         pair = self.current[self.index['Naruto S1']]['Double Peak']
         self.assertAlmostEqual(pair['height_adjustment'], 4.34375)
         self.assertFalse(f.wins(self.current, f.runset('1 ep')))
+
+    def test_outside_height_comparison(self):
+        option = f.runset(compare_outside=True)
+        self.assertFalse(f.wins(self.current, option))
+        for i in f.order:
+            for name, q in self.current[i].items():
+                other = option[i][name]
+                if 'peaks' in q:
+                    self.assertEqual(q['reg'], other['reg'])
+                    self.assertEqual(q['deduction'], other['deduction'])
+                else:
+                    self.assertEqual(q, other)
+        pair = option[self.index['Naruto S1']]['Double Peak']
+        self.assertEqual(pair['weakest_mean'], 9.21875)
+        self.assertEqual(pair['weak'], 7.75)
+        self.assertEqual(pair['top'], 9)
+        self.assertEqual(pair['deduction'], 15)
+        self.assertEqual(f.grade(pair), '66.29')
 
     def test_heart_monitor_without_fee(self):
         for i, matches in self.old.items():

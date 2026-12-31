@@ -4,7 +4,7 @@ Run `python fingerprint.py` with Python 3.10 or newer. It prints every change in
 
 ## Current results
 
-Two winners changed since the [first tuning pass](https://github.com/gitgudoizys/finerprinty/tree/70558f3803d49d4470c48465f590ac2ff5ad40a4). Naruto S1 moves from The Landmine to Heart Monitor (74.51). The Vampire Dies In No Time S1 moves from Simply average to Singular Peak (38.97).
+The [worked calculations](SCORING.md) cover all four Landmine matches, Nabari's three Late Fade splits, and examples of Singular, Double and Triple Peak. The revised Landmine score affects only secondary strength. The [outside-height experiment](current/peak_exclusivity.csv) changes no winners and is optional.
 
 Five of 39 eligible installments now differ from Review 3. All 11 shorter entries keep their fallback. There are 94 primary matches and 78 secondary assignments.
 
@@ -18,22 +18,7 @@ Five of 39 eligible installments now differ from Review 3. All 11 shorter entrie
 
 ### The Landmine
 
-The Landmine is a secondary trait. Its old score remains available for analysis and never enters the current primary ranking. The detector allows repeated internal dips, each lasting at most 10% of the installment rounded down with a minimum of one episode. Every dip episode must be at least 1.50 below the lowest remaining score. The detector tries every valid separation and keeps the highest scoring one, breaking ties by the number of dip episodes.
-
-Let G be the lowest remaining score minus the **mean** of the dip episodes. Movement is the sum of absolute changes between consecutive episodes divided by the number of transitions. Remove all dips together, reconnect the remaining scores in order, and subtract their movement from the original movement to get D.
-
-- Start with 50 points.
-- Depth adds `clamp(10 × (G − 1.50), 0, 25)`.
-- Volatility adds `clamp(50 × D, 0, 25)`.
-
-| Installment | Dips | G | Movement before → after | Depth points | Volatility points | Total |
-|---|---|---:|---:|---:|---:|---:|
-| Haruhi Suzumiya S1 | E12 | 1.50 | 1.8269 → 1.5625 | 0 | 13.221 | 63.22 |
-| Haruhi Suzumiya Movie 1 | E05 | 1.50 | 1.4167 → 0.9000 | 0 | 25 | 75.00 |
-| Log Horizon S1 | E22–23 | 1.75 | 1.0521 → 0.9659 | 2.5 | 4.309 | 56.81 |
-| Naruto S1 | E02, E11, E20, E31 | 2.3125 | 1.6471 → 1.2333 | 8.125 | 20.686 | 78.81 |
-
-Naruto's dips score 3.50, 4.25, 3.00 and 4.00. Their mean is 3.6875 and the remaining minimum is 6.00. Movement falls from 56/34 to 37/30. That removes 25.1% of the movement but earns 82.7% of the volatility points because full credit takes an absolute drop of 0.50. Repetition carries no separate bonus.
+The Landmine is a secondary trait. Its strength starts at 50. The mean depth below the lowest remaining score earns up to 25 points. The percentage drop in movement divided by the fraction of episodes removed earns up to 25 more, scaled down if the remaining episodes are still volatile. See the [formula and results](SCORING.md#landmine).
 
 ### Peaks
 
@@ -55,7 +40,7 @@ Wistoria averages 6.25. E01–02 average 7.125 and miss the cutoff of 7.25. E07 
 - **Shooting Star** retains the Review 3 requirement that each inside boundary beat its immediate outside neighbor by at least 0.50.
 - **Heart Monitor** drops the quiet-half deduction. This alone changes no winners.
 
-Run `python -m unittest` to test the current rules. After `initialize(SNAPSHOT)`, use `runset()` and `newtraits(i)` for current results. Use `review3()` and `newtraits(i, revised=False)` for the archive. To experiment, try `runset("1 ep")`, `runset("9% ceil")` or `runset(height=1.25)`.
+Run `python -m unittest` to test the current rules. After `initialize(SNAPSHOT)`, use `runset()` and `newtraits(i)` for current results. Use `review3()` and `newtraits(i, revised=False)` for the archive. To experiment, try `runset("1 ep")`, `runset("9% ceil")`, `runset(height=1.25)` or `runset(compare_outside=True)`.
 
 ## Reproducing the historical reviews
 
@@ -85,6 +70,7 @@ The default output folder is fingerprint-results. The verified folder contains t
 |---|---|
 | matches.csv | Readable show comparison, traits and length alternatives |
 | landmines.csv | Secondary Landmine episodes, inputs and points for each component |
+| peak_exclusivity.csv | Current and experimental height scores for every peak match |
 | peak_trials.csv | Current winners and peak regions under seven peak settings |
 | full_results.json | Current results, source fields, statistics, Draft 1, structure, full trial, Review 3, and scenario details with unrounded scores |
 | summary.json | Dataset counts, differences between rule versions and separate HTML mismatch count |
