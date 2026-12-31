@@ -13,7 +13,7 @@ input for verification. A changed database can produce different matches.
 
 Source: gitgudoizys/anime-review-claude22 at ef13484441c71456d2da1088b83249da187f99a3.
 This file consolidates the original Python experiments and replaces runtime
-source rewriting with explicit options. The two trials are proposed rules.
+source rewriting with explicit options. Review 2 and 3 remain frozen for comparison.
 The original modular code and narrative renderer are separate in the archive.
 """
 from __future__ import annotations
@@ -35,6 +35,16 @@ from statistics import median, pstdev as sd
 SOURCE_BLOB = "1b99afca7116789ab159858988f32a6c370d69fd"
 LENGTHS = {"12%": (0.12, 2), "8% / 2": (0.08, 2), "8%": (0.08, 1),
            "2 eps": (0.0, 2), "1 ep": (0.0, 1)}
+
+
+def peak_minimum(n, length):
+    """Keep historical settings rounded up. Round the new 9% rule half up."""
+    if length == "9%":
+        return max(1, (9 * n + 50) // 100)
+    if length == "9% ceil":
+        return (9 * n + 99) // 100
+    rate, minimum = LENGTHS[length]
+    return max(minimum, math.ceil(rate * n))
 
 # 1. Read the ASCII grid. Read-only parts of review_helper/database.py and
 # review_helper/analysis.py, plus Python equivalents of the scene and arc mapping.
@@ -796,7 +806,6 @@ def initialize(records):
 
 
 # 4. Revised shape detectors for the full trial and Review 3.
-# Only the minimum length changes across peak-length experiments.
 def outside_penalty(inside_low, outside_high):
     """One penalty for the strongest isolated or sustained rival outside the selected peaks."""
     if outside_high < inside_low - 1 - eps:
@@ -804,7 +813,7 @@ def outside_penalty(inside_low, outside_high):
     return 3 + 12 * up(outside_high, inside_low - 1, inside_low)
 
 
-def findpeaks(x, n, M, O, E, add, minimum):
+def findpeaks(x, n, M, O, E, add, minimum, height=0.75):
     K = min(7.5, median(x))
     groups = []
     i = 0
@@ -817,7 +826,7 @@ def findpeaks(x, n, M, O, E, add, minimum):
             j += 1
         t = x[i:j]
         sur = sum(t) - len(t) * K
-        if len(t) >= minimum and mean(t) >= M + 0.75 - eps and (sur >= 1.5 - eps):
+        if len(t) >= minimum and mean(t) >= M + height - eps and sur >= 1.5 - eps:
             groups.append((i, j, mean(t), sur, max(t)))
         i = j
 
@@ -879,7 +888,7 @@ def saw2(x):
             covered.update(range(j, i + 2))
     return (cy, len(covered))
 
-def star(x, minlead=0.75, edge=0):
+def star(x, minlead=0.75, edge=0.5):
     n = len(x)
     L = math.ceil(0.33 * n)
     pad = math.ceil(0.15 * n)
@@ -901,7 +910,7 @@ def star(x, minlead=0.75, edge=0):
         best.append(dict(id=23, pts=pts, qty=L, reg=ran(i + 1, j), u=u, v=v, m=m, gap=gap, cover=cover))
     return max(best, key=lambda t: t['pts'], default=None)
 
-def land(x, relax=False):
+def legacy_land(x, relax=False):
     n = len(x)
     o = []
     for l in range(1, max(1, n // 10) + 1):
@@ -919,6 +928,40 @@ def land(x, relax=False):
                 o.append(dict(id=16, reg=ran(i + 1, j), qty=l, pts=pts))
     return o
 
+def land(x):
+    """Find all short, internal dips separated from the rest by a common gap."""
+    # Every valid partition is a cut between consecutive sorted scores.
+    # Test each such cut, including every tie on the same side.
+    ranked = sorted(x)
+    max_run = max(1, len(x) // 10)
+    candidates = []
+    for count, (low, floor) in enumerate(zip(ranked, ranked[1:]), 1):
+        if floor - low < 1.5 - eps:
+            continue
+        if x[0] <= low or x[-1] <= low:
+            break
+        runs = []
+        start = None
+        for i, value in enumerate(x):
+            if value <= low and start is None:
+                start = i
+            elif value > low and start is not None:
+                runs.append((start, i))
+                start = None
+        if any(end - start > max_run for start, end in runs):
+            continue
+        rest = [v for v in x if v > low]
+        before = movement(x)
+        after = movement(rest)
+        gap = floor - mean(ranked[:count])
+        # Equal credit for depth and for the movement removed by all dips.
+        pts = 50 + 25 * up(gap, 1.5, 4) + 25 * up(before - after, 0, 0.5)
+        candidates.append(dict(id=16, qty=count, pts=pts,
+                               reg=', '.join(ran(i + 1, j) for i, j in runs),
+                               min_gap=floor - low, mean_gap=gap,
+                               movement_before=before, movement_after=after))
+    return candidates
+
 def cuts(s, z):
     x = s['scores']
     b = z['b']
@@ -931,7 +974,10 @@ def cuts(s, z):
     return (previous, rebound, rival)
 
 # 5. Keep the strongest instance of each rule. Priority affects display order only.
-def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=True, relax=False, collapse=True, compress=True, star_on=True, death_on=True, stair=True, ab=True, *, length='12%', neg=False, cut=False, edge=0, quiet=False, priority=0, zero=True):
+def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=True,
+          relax=False, collapse=True, compress=True, star_on=True, death_on=True,
+          stair=True, ab=True, *, length='12%', neg=False, cut=False, edge=0,
+          quiet=False, priority=0, zero=True, height=0.75, revised=False):
     s = data[i]
     x = s['scores']
     n = len(x)
@@ -961,8 +1007,7 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
         rivals = [j + 1 for j, t in enumerate(x) if j not in hi and t >= min((p[2] for p in ps)) - 1 - eps]
         fees = penalty * bool(rivals) + 10 * (len(hi) * 2 > n) if full else 0
         out.append(dict(id=a, qty=qty, pts=max(l, pts - fees), raw=pts, **kw, reg=' + '.join((peaklabel(p) for p in sorted(ps))), rivals=rivals))
-    rate, min_count = LENGTHS[length]
-    findpeaks(x, n, M, O, E, add, max(min_count, math.ceil(rate * n)))
+    findpeaks(x, n, M, O, E, add, peak_minimum(n, length), height)
     for oldq in s['all']:
         q = deepcopy(oldq)
         a = q['id']
@@ -980,6 +1025,11 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
                 prv, reb, riv = cuts(s, q)
                 if prv or reb:
                     continue
+                if revised:
+                    # A routine fluctuation should not veto a sustained Late Fade.
+                    split = s['splits'][b - 2]
+                    if min(split['j'], split['d']) - split['A0'] < 0.5 - eps:
+                        continue
                 if riv and (not cut):
                     q['pts'] = max(50, q['pts'] - 15)
             if a == 3:
@@ -1002,7 +1052,7 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
     rec = x[-1] - max(x[:-1])
     if lift > 1.55 + eps:
         out.append(dict(id=12, pts=50 + 40 * up(lift, 1.55, 4) + 10 * up(rec, 0, 3), qty=1, reg=ep(n)))
-    out.extend(land(x, relax))
+    out.extend(land(x) if revised else legacy_land(x, relax))
     cy, hits = saw2(x)
     size = n
     if compress:
@@ -1094,7 +1144,15 @@ def diff(fn):
     return [ids(lambda i: chk(i, fn(i))) for chk in [lambda i, t: set(original(i)) != set(t), lambda i, t: head(i, original(i)) != head(i, t), lambda i, t: actual(i) != head(i, t)]]
 
 
-def runset(length="12%", neg=True, cut=True, edge=0.5, quiet=True, priority=5, zero=True):
+def runset(length="9%", neg=True, cut=True, edge=0.5, quiet=False, priority=5,
+           zero=True, *, height=1.25, revised=True):
+    """Current classifier. Vary peak eligibility without changing the scoring scale."""
+    return {i: trial(i, length=length, height=height, revised=revised, neg=neg,
+                     cut=cut, edge=edge, quiet=quiet, priority=priority, zero=zero)
+            for i in order}
+
+
+def review3(length="12%", neg=True, cut=True, edge=0.5, quiet=True, priority=5, zero=True):
     """Review 3. Each switch can be isolated.
 
     neg replaces the older flat outside-high deduction. zero also removes
@@ -1102,8 +1160,7 @@ def runset(length="12%", neg=True, cut=True, edge=0.5, quiet=True, priority=5, z
     edge is the minimum boundary step for Shooting Star. quiet discounts an
     inactive half. priority enables Staircase and the close-volatility tie rule.
     """
-    return {i: trial(i, length=length, neg=neg, cut=cut, edge=edge,
-                     quiet=quiet, priority=priority, zero=zero) for i in order}
+    return runset(length, neg, cut, edge, quiet, priority, zero, height=0.75, revised=False)
 
 
 def base():
@@ -1257,6 +1314,20 @@ def write_json(path, obj):
                     encoding="utf-8")
 
 
+def write_peak_trials(path, current):
+    """Hold all non-peak rules fixed and show even changes below first place."""
+    trials = {"9% +1.25": current, "9% +0.75": runset(height=0.75),
+              "9% +1.00": runset(height=1.0), "9% ceil +1.25": runset("9% ceil"),
+              "1 ep +1.25": runset("1 ep"), "1 ep +0.75": runset("1 ep", height=0.75),
+              "12% +0.75": runset("12%", height=0.75)}
+    with path.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["Installment", "Setting", "Winner", "Peak match"])
+        for i in order:
+            for label, table in trials.items():
+                writer.writerow([data[i]["id"], label, tag(table, i), pname(table, i)])
+
+
 def main():
     parser = argparse.ArgumentParser(description="Recalculate anime fingerprints offline.")
     parser.add_argument("--anime", type=Path, help="Parse Anime.txt instead of the embedded inputs.")
@@ -1269,13 +1340,18 @@ def main():
     initialize(records)
     args.out.mkdir(parents=True, exist_ok=True)
     b = base()
-    scenarios = {name: runset(name) for name in LENGTHS}
+    current = runset()
+    write_peak_trials(args.out / "peak_trials.csv", current)
+    scenarios = {name: review3(name) for name in LENGTHS}
     t = scenarios["12%"]
-    quiet_only = runset(neg=False, cut=False, edge=0, priority=0)
-    restored_only = runset(neg=False, quiet=False, edge=0, priority=0)
+    quiet_only = review3(neg=False, cut=False, edge=0, priority=0)
+    restored_only = review3(neg=False, quiet=False, edge=0, priority=0)
     summary = dict(installments=len(records), eligible=len(order),
                    eligible_scores=sum(s["n"] for s in data), all_scores=sum(s["n"] for s in records),
                    parsed_inputs_equal_snapshot=(records == SNAPSHOT),
+                   current_matches=sum(map(len, current.values())),
+                   changes_since_review3=[dict(show=short(i), previous=tag(t, i), current=tag(current, i))
+                                          for i in wins(current, t)],
                    review2_matches=sum(map(len, b.values())), review3_matches=sum(map(len, t.values())),
                    traits=sum(len(newtraits(i)) for i in order),
                    winners_changed_between_reviews=[short(i) for i in wins(t, b)],
@@ -1288,17 +1364,20 @@ def main():
     full = {}
     with (args.out / "matches.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["Installment", "Scores", "Mean", "Review 2 winner", "Review 3 winner",
+        writer.writerow(["Installment", "Scores", "Mean", "Current winner", "Current matches",
+                         "Review 2 winner", "Review 3 winner",
                          "Review 2 matches", "Review 3 matches", "Secondary traits",
-                         *[f"Winner at {k}" for k in list(LENGTHS)[1:]]])
+                         *[f"Review 3 winner at {k}" for k in list(LENGTHS)[1:]]])
         for i in order:
             s = data[i]
             traits = sorted(newtraits(i))
-            writer.writerow([s["id"], s["n"], F(s["M"]), tag(b, i), tag(t, i), show(b, i),
+            writer.writerow([s["id"], s["n"], F(s["M"]), tag(current, i), show(current, i),
+                             tag(b, i), tag(t, i), show(b, i),
                              show(t, i), " | ".join(traits), *[tag(scenarios[k], i) for k in list(LENGTHS)[1:]]])
             full[s["id"]] = dict(input=eligible[i], statistics={k:s[k] for k in ("M","S","A","r","O","C","E","k")},
                                  draft=s["new"], draft_trait_checks=results[i], structure=trial(i,False),
-                                 review2=b[i], review3=t[i], winner=head(i,t[i]), traits=traits,
+                                 review2=b[i], review3=t[i], current=current[i],
+                                 winner=head(i, current[i]), traits=traits,
                                  lengths={k:z[i] for k,z in scenarios.items()},
                                  quiet_only=quiet_only[i], restored_only=restored_only[i])
         for s in records:
@@ -1307,7 +1386,7 @@ def main():
             label = fnames[fb(s["scores"], False)]
             full[s["id"]] = dict(input=s, winner=label, traits=[])
             writer.writerow([s["id"],s["n"],F(mean(s["scores"])) if s["n"] else "",
-                             label,label,"","","",*[label]*(len(LENGTHS)-1)])
+                             label,"",label,label,"","","",*[label]*(len(LENGTHS)-1)])
     write_json(args.out / "full_results.json", full)
     if args.sensitivity:
         tests = sensitivity()

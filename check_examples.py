@@ -5,7 +5,7 @@ import sys
 if not __debug__:
     sys.exit("Run without -O to enable the assertions.")
 f.initialize(f.SNAPSHOT)
-b, t = f.base(), f.runset()
+b, t = f.base(), f.review3()
 by_name = {f.short(i): i for i in f.order}
 def row(name):
     return f.data[by_name[name]]
@@ -24,7 +24,7 @@ def names(indexes):
 # Q1–3. Separate floor, height and exclusivity. Check the single Late Fade.
 assert f.outside_penalty(9,8)==3
 assert pts('Healing Magic S1','Double Peak')=='68.04'
-assert pts('Healing Magic S1','Double Peak',f.runset(zero=False))=='83.04'
+assert pts('Healing Magic S1','Double Peak',f.review3(zero=False))=='83.04'
 assert pts('Healing Magic S1','False Dawn')=='80.09'
 assert pts('Haruhi Suzumiya S2','Shooting Star')=='89.60'
 h='Haruhi Suzumiya S1'
@@ -53,7 +53,7 @@ assert [pts('Dandadan S1',k) for k in ('The Collapse','Heart Monitor')]==['90.00
 for season,a,hp in [(2,'84.83','81.34'),(3,'72.55','65.35')]:
     name='Naruto S'+str(season)
     assert [pts(name,k) for k in ('Sawtooth','Heart Monitor')]==[a,hp]
-assert not f.wins(f.runset(priority=0),t)
+assert not f.wins(f.review3(priority=0),t)
 stairs='In/Spectre S2'
 assert names([i for i in f.order if 'Staircase' in t[i]])==[stairs]
 assert pts(stairs,'Staircase')=='78.19'
@@ -61,7 +61,7 @@ assert [f.F(m) for _,m,_ in t[by_name[stairs]]['Staircase']['levels']]==['4.125'
 
 # Q7–8. Landmine and peak-length alternatives.
 assert not any('The Landmine' in r for r in t.values())
-assert names([i for i in f.order if f.land(f.data[i]['scores'],True)])==[
+assert names([i for i in f.order if f.legacy_land(f.data[i]['scores'],True)])==[
     'Haruhi Suzumiya Movie 1','Log Horizon S1','Vatican Miracle Examiner S1']
 x=scores('Log Horizon S1')
 y=x[:21]+x[23:]
@@ -70,16 +70,16 @@ for name,k,gap,sep in [('Next Senki Ehrgeiz S1',4,1.75,.25),('Vatican Miracle Ex
     x=scores(name)
     y=x[:k-1]+x[k:]
     assert (f.median(y)-x[k-1],min(y)-x[k-1])==(gap,sep)
-assert f.runset('8% / 2')[by_name['Log Horizon S2']]['Double Peak']['reg']=='E01–E03 + E22–E23'
+assert f.review3('8% / 2')[by_name['Log Horizon S2']]['Double Peak']['reg']=='E01–E03 + E22–E23'
 x=scores('Wistoria: Wand and Sword S1')
 assert f.mean(x[:2])==7.125 and sum(x[:2])-2*f.median(x)==1.75
-assert f.runset('8%')[by_name['Wistoria: Wand and Sword S1']]['Double Peak']['reg']=='E01–E02 + E07'
+assert f.review3('8%')[by_name['Wistoria: Wand and Sword S1']]['Double Peak']['reg']=='E01–E02 + E07'
 
 # Q9–12. Specific groups, splits and edge choices.
 name='Naruto S1'
 x=scores(name)
 assert x[11:19]==[9,8,7.75,9,10,10,10,10] and x[25]==6.5
-assert f.runset('8%')[by_name[name]]['Double Peak']['reg']=='E12–E19 + E27–E29'
+assert f.review3('8%')[by_name[name]]['Double Peak']['reg']=='E12–E19 + E27–E29'
 assert f.cuts(row(name),split(name,29))[:2]==(True,False)
 assert f.cuts(row(name),split(name,30))[:2]==(True,True)
 assert [round(split(name,29)[k],3) for k in ('u','v')]==[7.586,6.208]
@@ -90,7 +90,7 @@ for start,avg,gap in [(5,7.8125,.229),(6,8,.875)]:
     assert f.mean(x[start:start+4])==avg
     assert round(avg-max(f.mean(x[:start]),f.mean(x[start+4:])),3)==gap
 assert x[6]-x[5]==0 and x[9]-x[10]==.5 and pts(name,'Singular Peak')=='43.35'
-assert f.runset(edge=.25)==t
+assert f.review3(edge=.25)==t
 x=scores('Oregairu S2')
 assert f.mean(x)==7.875 and f.mean(x[1:4])==8.5 and f.mean(x[5:9])==8.9375
 assert sum(x[1:4])-3*7.5==3 and f.mean(x[1:4])-x[4]==1.25
@@ -107,7 +107,7 @@ assert [round(f.movement(a),3) for a in [x[:13],x[13:]]]==[1.583,.646]
 fees={f.short(i):round(d['Heart Monitor']['fee'],2) for i,d in t.items()
       if d.get('Heart Monitor',{}).get('fee',0)>0}
 assert fees=={'Meiji Gekken S1':.89,'Nabari no Ou S1':2.17,'Oregairu S1':.25}
-assert not f.wins(t,f.runset(quiet=False))
+assert not f.wins(t,f.review3(quiet=False))
 x=scores('The Vampire Dies S1')
 assert f.median(x)==6.375 and f.mean(x[:2])==7 and sum(x[:2])-2*f.median(x)==1.25
 assert x[0]-f.median(x)==1.125

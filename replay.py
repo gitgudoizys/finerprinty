@@ -53,11 +53,11 @@ bundle = {"lengths": {k:runset(k) for k in ["12%","8% / 2","8%","2 eps","1 ep"]}
           "restored":runset(quiet=False,cut=True,neg=False,edge=0,priority=0)}
 json.dump(bundle,open("unrounded.json","w"))
 ''')
-    fresh = {"lengths": {k:f.runset(k) for k in f.LENGTHS},
+    fresh = {"lengths": {k:f.review3(k) for k in f.LENGTHS},
              "baseline":f.base(),"draft":{i:f.original(i) for i in f.order},
              "traits":{i:sorted(f.newtraits(i)) for i in f.order},
-             "quiet":f.runset(quiet=True,cut=False,neg=False,edge=0,priority=0),
-             "restored":f.runset(quiet=False,cut=True,neg=False,edge=0,priority=0)}
+             "quiet":f.review3(quiet=True,cut=False,neg=False,edge=0,priority=0),
+             "restored":f.review3(quiet=False,cut=True,neg=False,edge=0,priority=0)}
     # JSON normalizes tuples/lists and integer mapping keys. Key order is retained.
     checks = {"unrounded_and_order": json.dumps(fresh) == (work / 'unrounded.json').read_text(),
               "sensitivity": list_from_order(f.sensitivity()) == json.loads((work/'rob2.json').read_text())}
