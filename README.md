@@ -1,46 +1,47 @@
 # Anime fingerprints
 
-Run `python fingerprint.py` with Python 3.10 or newer. It prints every change in winner since Review 3 and writes CSV and JSON files to `fingerprint-results/`. The [current results](current/matches.csv), [Landmine breakdown](current/landmines.csv) and [peak experiments](current/peak_trials.csv) use the embedded ratings. No extra packages are required.
+Run `python fingerprint.py` with Python 3.10 or newer. It prints every change in winner since Review 3 and writes CSV and JSON files to `fingerprint-results/`. The [current results](current/matches.csv), [Landmine breakdown](current/landmines.csv) and [peak experiments](current/peak_exclusivity.csv) use the embedded ratings. No extra packages are required.
 
 ## Current results
 
-The [worked calculations](SCORING.md) cover all four Landmine matches, Nabari's three Late Fade splits, and examples of Singular, Double and Triple Peak. The revised Landmine score affects only secondary strength. The [outside-height experiment](current/peak_exclusivity.csv) changes no winners and is optional.
+[Scoring guide and worked examples](SCORING.md) · [Four experiments](current/peak_exclusivity.csv) · [All candidate scores](current/peak_candidates.csv) · [Per-peak variance and rivals](current/peak_variance.csv) · [Collapse and Late Fade](current/declines.csv)
 
-Five of 39 eligible installments now differ from Review 3. All 11 shorter entries keep their fallback. There are 94 primary matches and 78 secondary assignments.
+Experiment A is the default. All four experiments use the revised Late Fade and secondary Landmine rules. They agree on all 39 eligible winners. Seven differ from the [previous tuning pass](https://github.com/gitgudoizys/finerprinty/commit/71daeec9f66d0a251f4dab6fe4f8af87caa9756a). Ten differ from Review 3. The 11 shorter entries keep their fallback. There are 107 primary matches and 78 secondary assignments.
 
-| Installment | Review 3 | Current | Deciding episodes |
-|---|---|---|---|
-| Erased S1 | Shooting Star 61.65 | Triple Peak 85.83 | E03, E06, E10 |
-| Log Horizon S2 | Simply bad | Double Peak 56.28 | E01–03 and E22–23 |
-| Nabari no Ou S1 | The Collapse 63.82 | Late Fade 66.45 | The strongest fade starts at E19 |
-| Next Senki Ehrgeiz S1 | Singular Peak 43.35 | Simply average | E09–11 average only 0.875 above the season mean |
-| Wistoria: Wand and Sword S1 | Simply average | Singular Peak 82.81 | E07 alone |
-
-### The Landmine
-
-The Landmine is a secondary trait. Its strength starts at 50. The mean depth below the lowest remaining score earns up to 25 points. The percentage drop in movement divided by the fraction of episodes removed earns up to 25 more, scaled down if the remaining episodes are still volatile. See the [formula and results](SCORING.md#landmine).
+| Installment | Previous tuning pass | A | B | C | D |
+|---|---|---|---:|---:|---:|
+| BlueLock S1 | Heart Monitor 69.89 | Late Fade 69.99 | 69.99 | 69.99 | 69.99 |
+| Healing Magic S1 | False Dawn 80.09 | Double Peak 87.10 | 87.75 | 87.10 | 87.10 |
+| Meiji Gekken S1 | Second Wind 78.58 | Singular Peak 80.12 | 80.87 | 80.12 | 80.12 |
+| Metallic Rouge S1 | Simply good | Double Peak 54.26 | 52.42 | 54.85 | 54.26 |
+| Naruto S1 | Heart Monitor 74.51 | Double Peak 78.64 | 75.27 | 79.70 | 79.14 |
+| Next Senki Ehrgeiz S1 | Simply average | Singular Peak 44.86 | 41.16 | 44.86 | 44.86 |
+| Takt op.Destiny S1 | Final Boss 83.22 | Double Peak 84.06 | 84.86 | 84.06 | 84.06 |
 
 ### Peaks
 
-The minimum length is 9% of the installment rounded to the nearest episode, with ties rounded up and a minimum of one. That gives one for Wistoria (12 episodes) and three for Naruto S1 (35).
+Each experiment scores all eligible subranges and combinations from separate above-floor runs. It keeps the single strongest peak pattern per installment. A uses variance and distance, B adds positive exclusivity, C substitutes the revised penalty schedule, and D softens isolated rivals using a local average. See [the four experiments](SCORING.md#peak-experiments) for the exact choices. Eligibility and scoring are separate. A weak peak can win by default when nothing else qualifies.
 
-A candidate is a maximal run of scores strictly above the lower of 7.50 and the season median. Its total surplus above that floor must reach 1.50. Its mean must beat the season mean by at least 1.00. Adjacent peaks need a valley averaging at least 1.00 below the weaker peak mean. A Singular Peak must be internal and beat both opening and ending quarter means by at least 0.60.
+Run `python -m unittest` to test the current rules. In Python, use the following to inspect results.
 
-The weakest selected peak determines the extra points for height. Let E be its mean minus the season mean minus the required height. The existing score gets an adjustment of `min(10, 5 × E) − max(0, 5 − 20 × E)` for E ≥ 0. The original score ceilings still apply. For a Double Peak, only the two selected peaks count toward this adjustment.
+```python
+import fingerprint as f
 
-| Weakest peak above season mean | +1.00 | +1.25 | +1.50 | +2.00 | +2.50 | +3.00 or more |
-|---|---:|---:|---:|---:|---:|---:|
-| Adjustment at default settings | −5 | +1.25 | +2.50 | +5 | +7.50 | +10 |
+f.initialize(f.SNAPSHOT)
+options = {}
+current = f.runset(candidates=options)
+previous = f.runset(experiment="prior")  # previous primary classifier
+weighted = f.runset(experiment="B")
+penalties = f.runset(experiment="C")
+context = f.runset(experiment="D")
+no_bonus = f.runset(uniformity=0)
+i = next(i for i in f.order if f.short(i) == "Naruto S1")
+print(f.show(current, i), f.newtraits(i))
+for q in sorted(options[i], key=lambda q: -q["pts"]):
+    print(q["reg"], f.grade(q), q["parts"], q["rivals"])
+```
 
-Wistoria averages 6.25. E01–02 average 7.125 and miss the cutoff of 7.25. E07 at 8.75 qualifies alone. Naruto S1 matches Double Peak at E12–19 and E27–29 for 67.37 points.
-
-### Other rules
-
-- **The Collapse** still rejects earlier low pairs and immediate rebounds. Compare the first low episode to the preceding episode and to the median of the preceding three. Subtract the earlier mean absolute movement from the smaller drop. This margin earns 0 points through 0.50, then rises linearly to 6.75 at 1.50. This replaces the old abruptness component. Eligibility is independent of the margin, and Late Fade can compete on points. Nabari's 0.29 margin earns no bonus. Late Fade wins 66.45 to 62.84.
-- **Shooting Star** retains the Review 3 requirement that each inside boundary beat its immediate outside neighbor by at least 0.50.
-- **Heart Monitor** drops the quiet-half deduction. This alone changes no winners.
-
-Run `python -m unittest` to test the current rules. After `initialize(SNAPSHOT)`, use `runset()` and `newtraits(i)` for current results. Use `review3()` and `newtraits(i, revised=False)` for the archive. To experiment, try `runset("1 ep")`, `runset("9% ceil")`, `runset(height=1.25)` or `runset(compare_outside=True)`.
+The 9% minimum rounds to nearest with ties up. Other settings include `runset("1 ep")`, `runset("9% ceil")` and `runset(height=1.25)`. The search is exhaustive and can be expensive on long series with many independent runs, especially with a one-episode minimum. The historical calculators use the original peak finder. Use `review3()` and `newtraits(i, revised=False)` for that archive.
 
 ## Reproducing the historical reviews
 
@@ -70,7 +71,10 @@ The default output folder is fingerprint-results. The verified folder contains t
 |---|---|
 | matches.csv | Readable show comparison, traits and length alternatives |
 | landmines.csv | Secondary Landmine episodes, inputs and points for each component |
-| peak_exclusivity.csv | Current and experimental height scores for every peak match |
+| peak_exclusivity.csv | Previous and A–D peaks, penalties, winners and uniformity sensitivity |
+| peak_candidates.csv | Every candidate combination with scores and selection flags |
+| peak_variance.csv | Ratings, variance, movement and individual rival calculations |
+| declines.csv | Late Fade and Collapse splits, points and rejection reasons |
 | peak_trials.csv | Current winners and peak regions under seven peak settings |
 | full_results.json | Current results, source fields, statistics, Draft 1, structure, full trial, Review 3, and scenario details with unrounded scores |
 | summary.json | Dataset counts, differences between rule versions and separate HTML mismatch count |
