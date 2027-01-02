@@ -7,7 +7,7 @@
 
 The default input is the parsed snapshot at the end of this file. It contains scores,
 arc boundaries, scene grades and other source fields, never predicted matches.
---anime re-parses the original ASCII database instead. Output is CSV + JSON.
+--anime re-parses the original ASCII database instead. Output includes CSV, JSON and a Markdown peak comparison.
 --verify reads saved HTML only after computing the results. Use the historical
 input for verification. A changed database can produce different matches.
 
@@ -22,6 +22,7 @@ import csv
 import hashlib
 import json
 import math
+import random
 import re
 import sys
 from collections import Counter, defaultdict
@@ -813,11 +814,17 @@ def peak_adjustment(excess):
     return 10 * up(excess, 0, 2) - 5 * down(excess, 0, 0.25)
 
 
+FADE_MODES = ('reweighted', 'subtract', 'signed', 'bands')
+
+
 def fade_decline(gap):
-    """Use the displayed hundredth for the seven point bands."""
+    """Raw bands, before moving five positive points to fit."""
     cents = math.floor(gap * 100 + 0.5 + eps)
-    for threshold, points in ((241, 2.25), (190, 3), (167, 5), (140, 7.25),
-                              (117, 11.25), (94, 15.75), (75, 9.5)):
+    # Bridge the unspecified interval between the last two bands.
+    if 177 < cents < 200:
+        return -9.5 - (cents - 177) * 5.5 / 23
+    for threshold, points in ((200, -15), (162, -9.5), (146, -4), (130, 4),
+                              (117, 9.5), (94, 15.75), (75, 9.5)):
         if cents >= threshold:
             return points
     return 0
@@ -828,11 +835,24 @@ def fade_split(q, n, minimum_gap):
             and q['g'] >= minimum_gap - eps and min(q['j'], q['d']) >= 0)
 
 
-def late_fade(q, opening, middle):
+def late_fade(q, opening, middle, mode='reweighted'):
+    """Score a late split. The two consistency tests are independent alternatives."""
+    if mode not in FADE_MODES:
+        raise ValueError(f"Unknown Late Fade mode {mode!r}")
     _, support, stability, fit = fade_components(q, opening, middle)
-    parts = dict(gap_points=fade_decline(q['g']), support_points=9.45 * support,
-                 stability_points=13.05 * stability, fit_points=6.75 * min(1, fit))
-    return dict(id=9, b=q['b'], qty=q['left'] + q['right'], pts=45 + sum(parts.values()), **parts)
+    band = fade_decline(q['g'])
+    decline = band if mode == 'bands' or band <= 0 else band * (10.75 / 15.75)
+    consistency = 13.05 * stability
+    if mode == 'subtract':
+        decline -= 13.05 - consistency
+    elif mode == 'signed':
+        # Continue the positive slope through zero at 1.25 and stop at -13.05.
+        consistency = 13.05 * max(-1, 1 - abs(opening - middle) / 1.25)
+    fit_max = 6.75 if mode == 'bands' else 11.75
+    parts = dict(gap_points=decline, support_points=9.45 * support,
+                 stability_points=consistency, fit_points=fit_max * min(1, fit))
+    return dict(id=9, b=q['b'], qty=q['left'] + q['right'], pts=45 + sum(parts.values()),
+                band=band, mode=mode, **parts)
 
 
 def fade_components(q, opening, middle):
@@ -841,18 +861,18 @@ def fade_components(q, opening, middle):
             down(abs(opening - middle), 0, 1.25), q['fit'])
 
 
-def elevated_middle_fee(opening, middle):
-    """Optional Late Fade sensitivity check, beyond the existing consistency scale."""
-    return 10 * up(middle - opening, 1.25, 2.25)
-
-
 def collapse_support(delta):
-    """Input is the ending episode rating minus (earlier mean - 0.5)."""
+    """Ending score minus cutoff. The new deductions start at exactly +0.50."""
+    if delta >= .5 - eps:
+        return interpolate(delta, ((.5, -.25), (1, -.45), (1.5, -.65), (2, -.85)))
     return interpolate(delta, ((-4, 1), (0, .5), (2, 0)))
 
 
 def collapse_penalty(opening, ending):
-    return 15 * interpolate(abs(opening - ending), ((.5, 1), (.75, .8), (1, .65), (2, 0)))
+    gap = abs(opening - ending)
+    if gap >= 1.5 - eps:
+        return 0
+    return 15 * interpolate(gap, ((.5, 1), (.75, .8), (1, .65), (2, 0)))
 
 
 def collapse_candidates(s):
@@ -875,7 +895,8 @@ def collapse_candidates(s):
         yield dict(id=8, name=names[8], b=b, qty=len(ending), cutoff=cutoff,
                    gap_points=gap, immediate=immediate, median_drop=median_drop,
                    crash_points=immediate+median_drop, support=support,
-                   support_points=sum(support), crash_margin=margin, crash_bonus=bonus,
+                   support_points=sum(support), crash_margin=margin,
+                   abruptness_relative_to_normal_movement=bonus,
                    penalty=penalty, pts=50+gap+immediate+median_drop+sum(support)+bonus-penalty)
 
 
@@ -887,11 +908,16 @@ def outside_penalty(inside_low, outside_high):
 
 
 BETA = 'Beta Version'
-EXPERIMENTS = (BETA, 'A1', 'A2', 'A3', 'C', 'C1', 'C2', 'C3', 'D', 'D1', 'D2', 'D3')
+C_CONTROLS = {'C1-old': 'C1', 'C2-old': 'C2', 'C3-old': 'C3'}
+NO_COVERAGE = {'E0': 'D3', 'E1': 'D3', 'E2': 'D3', 'E3': 'D4', 'E4': 'D3'}
+EXPERIMENTS = (BETA, 'A1', 'A2', 'A3', 'C', *C_CONTROLS, 'C1', 'C2', 'C3',
+               'D', 'D1', 'D2', 'D3', 'D4', 'D4g', *NO_COVERAGE)
+
 SD_POINTS = ((0, 7.5), (.49, 5), (.50, 5), (.66, 2.5), (.67, 2.49),
              (.88, -1), (.89, -1.01), (1.25, -3.5))
 DISTANCE = ((.25, 1), (.40, .8), (.45, .65), (.50, .6), (.65, .45), (.80, .3), (1, .2))
 SOFTENING = ((.25, 0), (.40, .3), (.50, .45), (.65, .6), (.80, .8), (1, 1))
+EARLY_RELIEF = ((.10, .2), (.25, .3), (.40, .45), (.50, .60), (.65, .75), (.80, .9), (1, 1))
 
 
 def interpolate(x, anchors):
@@ -903,7 +929,12 @@ def interpolate(x, anchors):
     return anchors[-1][1]
 
 
-def alternative_penalty(gap):
+def alternative_penalty(gap, revised=False):
+    """C1–C3 retain a two-point cost through a one-point advantage."""
+    if revised and gap > .75:
+        if gap > 1 + eps:
+            return 0
+        return interpolate(gap, ((.75, 4), (1, 2)))
     charge = 22 if gap < -.5 - eps else interpolate(gap, ((-.5, 19), (0, 16), (1, 0)))
     return min(charge, 20)  # Cap before distance scaling.
 
@@ -913,7 +944,15 @@ def peak_distance(p, j, n):
     return max(p[0] - j, j - p[1] + 1, 0) / n
 
 
-def context_relief(x, p, outside, j):
+def relief_factor(distance, steps, experiment):
+    if experiment in ('D4', 'D4g'):
+        if distance < .10 or (experiment == 'D4g' and steps < 2):
+            return 0
+        return interpolate(distance, EARLY_RELIEF)
+    return interpolate(distance, SOFTENING)
+
+
+def context_relief(x, p, outside, j, experiment):
     """Evaluate the neighborhood of this specific rival before ranking costs."""
     n = len(x)
     size = max(1, (24 * n + 50) // 100)
@@ -921,7 +960,8 @@ def context_relief(x, p, outside, j):
     values = [x[i] for i in outside if a <= i < a + size]
     gap = min(x[p[0]:p[1]]) - mean(values)
     points = 15 if gap >= 2.3 - eps else 10 if gap >= 1.75 - eps else 5 if gap >= 1.25 - eps else 0
-    factor = interpolate(peak_distance(p, j, n), SOFTENING)
+    distance = peak_distance(p, j, n)
+    factor = relief_factor(distance, round(distance * n), experiment)
     return dict(center=ep(j+1), window=ran(a+1, a+size), window_count=len(values),
                 window_mean=mean(values), window_gap=gap, relief=points, factor=factor)
 
@@ -929,7 +969,9 @@ def context_relief(x, p, outside, j):
 def rival_terms(x, p, j, experiment, original_sd, floor, cutoff):
     distance = peak_distance(p, j, len(x))
     low = min(x[p[0]:p[1]])
-    fee = (alternative_penalty(low - x[j]) if experiment.startswith('C')
+    revised = experiment in ('C1', 'C2', 'C3')
+    experiment = C_CONTROLS.get(experiment, experiment)
+    fee = (alternative_penalty(low - x[j], revised) if experiment.startswith('C')
            else outside_penalty(low, x[j]))
     factor = interpolate(distance, DISTANCE)
     delta = None
@@ -938,14 +980,14 @@ def rival_terms(x, p, j, experiment, original_sd, floor, cutoff):
     if adjacent or distance < .25:
         if experiment.endswith('1'):
             factor = 3 if adjacent else 2
-        elif experiment.endswith(('2', '3')):
+        elif experiment in ('A2', 'C2', 'D2', 'A3', 'C3', 'D3', 'D4', 'D4g'):
             extended = x[min(p[0], j):max(p[1], j+1)]
             delta = sd(extended) - original_sd
             if experiment.endswith('2'):
                 # Literal proposal. Large disruptions keep the full baseline cost.
                 factor = .5 + .5 * up(delta, 0, 1.5)
             elif adjacent and x[j] > floor and mean(extended) >= cutoff - eps:
-                # Penalize trimming a continuous high run, even at C's zero-cost gap.
+                # Penalize trimming a continuous high run, independently of the outside gap.
                 # A real valley breaks continuity and prevents the extra charge.
                 edge = 15 * down(delta, .5, .75)
     return dict(j=j, score=x[j], distance=distance, fee=fee, retained=factor,
@@ -972,12 +1014,12 @@ def peak_rival(x, p, outside, experiment, ranked):
             break
         info = dict(r, peak=peaklabel(p), low=min(x[p[0]:p[1]]), rival=ep(r['j']+1))
         if experiment.startswith('D'):
-            ctx = context_relief(x, p, outside, r['j'])
+            ctx = context_relief(x, p, outside, r['j'], experiment)
             info.update(ctx)
             cost = max(0, cost - ctx['relief'] * ctx['factor'])
         if best is None or cost > best['cost']:
             best = dict(info, cost=cost)
-    if experiment.endswith('3'):
+    if C_CONTROLS.get(experiment, experiment) in ('A3', 'C3', 'D3', 'D4', 'D4g'):
         # Distinct from outside competition. Only the clearest omitted boundary counts.
         border = max((r for r in ranked if r['continuity'] and r['j'] in outside),
                      key=lambda r: r['continuity'], default=None)
@@ -1058,6 +1100,17 @@ def shape_points(s, ps):
                 valley=13.5 * up(mean(valleys), 1, 3), coverage=9 * up(coverage, .15, .6))
 
 
+def edge_contrast(x, p):
+    """Mean of the actual boundary drops, each fully rewarded at 2.5 points."""
+    a, b = p[:2]
+    drops = []
+    if a > 0:
+        drops.append(x[a] - x[a-1])
+    if b < len(x):
+        drops.append(x[b-1] - x[b])
+    return mean([up(d, 0, 2.5) for d in drops]) if drops else 0
+
+
 def score_peaks(s, ps, height, experiment, neg, zero, credits, rivals):
     x = s['scores']
     parts = shape_points(s, ps)
@@ -1079,7 +1132,18 @@ def score_peaks(s, ps, height, experiment, neg, zero, credits, rivals):
     parts['similarity'] = between + within
     if kind != 14:
         parts['adjustment'] = min(parts['adjustment'], 7.5)
-    details = [peak_rival(x, p, outside, experiment, rivals[p]) for p in ps]
+    schedule = NO_COVERAGE.get(experiment, experiment)
+    details = [peak_rival(x, p, outside, schedule, rivals[p]) for p in ps]
+    if experiment in NO_COVERAGE:
+        parts.pop('coverage', None)
+        budget = {13: 0, 14: 5, 15: 9}[kind]
+        if experiment in ('E1', 'E3', 'E4'):
+            # E4 requires evidence of a run before rewarding its complete borders.
+            parts['complete_edges'] = budget * mean([
+                1 - r['continuity'] / 15 if experiment != 'E4' or p[1] - p[0] > 1 else 0
+                for p, r in zip(ps, details)])
+        elif experiment == 'E2':
+            parts['edge_contrast'] = budget * mean([edge_contrast(x, p) for p in ps])
     deduction = mean([r['cost'] for r in details])
     if not zero or not neg:
         if kind == 13:
@@ -1089,7 +1153,7 @@ def score_peaks(s, ps, height, experiment, neg, zero, credits, rivals):
     if not neg:
         deduction = 15 if top >= m - 1 - eps else 0
     raw = base + sum(parts.values())
-    coverage_fee = 10 if 2 * len(inside) > len(x) else 0
+    coverage_fee = 10 if experiment not in NO_COVERAGE and 2 * len(inside) > len(x) else 0
     pts = min(cap, raw - deduction - coverage_fee)
     return dict(id=kind, qty=len(inside), pts=pts, raw=raw, peaks=ps, base=base,
                 parts=parts, reg=' + '.join(map(peaklabel, ps)), weak=weak, top=top,
@@ -1106,7 +1170,7 @@ def peak_options(s, minimum, height, experiment, neg=True, zero=True, uniformity
     for windows in groups:
         for p in windows:
             credits[p] = peak_uniformity(s['scores'][p[0]:p[1]], uniformity)
-            rivals[p] = ranked_rivals(s['scores'], p, experiment, height)
+            rivals[p] = ranked_rivals(s['scores'], p, NO_COVERAGE.get(experiment, experiment), height)
     sets = peak_sets(s['scores'], groups)
     for ps in sets:
         result = score_peaks(s, ps, height, experiment, neg, zero, credits, rivals)
@@ -1247,12 +1311,14 @@ def landmine_volatility(before, after, share):
                 quiet_factor=quiet, volatility_points=25 * up(per_share, 0, 3) * quiet)
 
 
-def land(x, max_share=.20):
-    """Compare the low tail to the rest using only the rating distribution.
+def connected_penalty(share):
+    if share >= .16:
+        return 15
+    return 10 if share >= .11 else 0
 
-    The optional rarity limit replaces the former position and run-length tests.
-    Positions are used only to label qualifying episodes in the output.
-    """
+
+def land(x, max_share=.20):
+    """Every run needs a non-dip on both sides. Charge adjacency once per season."""
     if not x:
         return []
     ranked = sorted(x)
@@ -1264,6 +1330,8 @@ def land(x, max_share=.20):
             break
         if floor - low < 1.5 - eps:
             continue
+        if x[0] <= low or x[-1] <= low:
+            break  # Any larger low tail would still contain that endpoint.
         after = sd(ranked[count:])
         avg_dip = mean(ranked[:count])
         gap = floor - avg_dip
@@ -1277,7 +1345,10 @@ def land(x, max_share=.20):
                     start = j
                 if j == len(x)-1 or x[j+1] > low:
                     runs.append(ran(start+1, j+1))
-        candidates.append(dict(id=16, qty=count, pts=45 + depth + volatility['volatility_points'],
+        connected = len(runs) < count
+        fee = connected_penalty(count / len(x)) if connected else 0
+        candidates.append(dict(id=16, qty=count, pts=45 + depth + volatility['volatility_points'] - fee,
+                               connected=connected, connected_penalty=fee,
                                reg=', '.join(runs), scores=[v for v in x if v <= low],
                                floor=floor, depth_points=depth, **volatility,
                                min_gap=floor - low, mean_gap=gap, season_gap=overall-avg_dip,
@@ -1300,7 +1371,8 @@ def cuts(s, z):
 def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=True,
           relax=False, collapse=True, compress=True, star_on=True, death_on=True,
           stair=True, ab=True, *, length='12%', neg=False, cut=False, edge=0,
-          quiet=False, priority=0, zero=True, height=0.75, revised=False, experiment=BETA, candidates=None, uniformity=7.5, penalize_middle=False):
+          quiet=False, priority=0, zero=True, height=0.75, revised=False,
+          experiment=BETA, candidates=None, uniformity=7.5, fade_mode='reweighted'):
     s = data[i]
     x = s['scores']
     n = len(x)
@@ -1335,7 +1407,8 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
         options = peak_options(s, minimum, height, experiment, neg, zero, uniformity)
         if candidates is not None:
             options = candidates[i] = list(options)
-        best = max(options, key=lambda q: (q['pts'], q['qty'], -q['id']), default=None)
+        best = max(options, key=lambda q: (q['pts'], q['qty'] if experiment not in NO_COVERAGE else 0,
+                                           -q['id']), default=None)
         if best:
             out.append(best)
     else:
@@ -1387,11 +1460,7 @@ def trial(i, full=True, wind=0.2, lead=0.75, penalty=15, hm=0.4, fade=1.0, hold=
         for q in s['splits']:
             if fade_split(q, n, minimum_gap):
                 if revised:
-                    match = late_fade(q, O, C)
-                    if penalize_middle:
-                        match['middle_penalty'] = elevated_middle_fee(O, C)
-                        match['pts'] -= match['middle_penalty']
-                    out.append(match)
+                    out.append(late_fade(q, O, C, fade_mode))
                     continue
                 gap, support, stability, fit = fade_components(q, O, C)
                 pts = 45 + 45 * (0.35 * gap + 0.3 * support + 0.2 * stability + 0.15 * fit)
@@ -1496,16 +1565,19 @@ def diff(fn):
 
 
 def runset(length="9%", neg=True, cut=True, edge=0.5, quiet=False, priority=5,
-           zero=True, *, height=1.0, revised=True, experiment=BETA, candidates=None, uniformity=7.5, penalize_middle=False):
+           zero=True, *, height=1.0, revised=True, experiment=BETA, candidates=None, uniformity=7.5, fade_mode='reweighted'):
     """Return primary results. See EXPERIMENTS for peak settings.
 
     Pass a dictionary as candidates to retain every qualifying region combination.
     Uniformity scales the within-peak SD curve. Set it to zero to isolate its effect.
+    FADE_MODES compares the raw decline bands, reweighting and two consistency rules.
     """
+    if fade_mode not in FADE_MODES:
+        raise ValueError(f"Unknown Late Fade mode {fade_mode!r}. Choose from {FADE_MODES}.")
     return {i: trial(i, length=length, height=height, revised=revised, neg=neg,
                      cut=cut, edge=edge, quiet=quiet, priority=priority, zero=zero,
                      experiment=experiment, candidates=candidates, uniformity=uniformity,
-                     penalize_middle=penalize_middle)
+                     fade_mode=fade_mode)
             for i in order}
 
 
@@ -1689,6 +1761,75 @@ def selected_peak(matches):
     return next((q for q in matches.values() if 'peaks' in q), None)
 
 
+def write_peak_map(path, trials, options):
+    """Draw titles once, then show comparable alternatives across all runs."""
+    qualifying = [i for i in order if options[BETA][i]]
+    pool = sorted({data[i]['title'] for i in qualifying} - {'Naruto'})
+    sample = random.Random(20270102).sample(pool, min(10, len(pool)))
+    shown = [i for title in ['Naruto', *sample] for i in qualifying if data[i]['title'] == title]
+    lines = ['# Peak comparisons', '',
+             f'Drew {len(sample)} random series from titles with an eligible peak using seed 20270102. '
+             'Naruto is shown separately when eligible. Episode numbers restart each season.', '',
+             'A column represents one candidate. It appears if it comes within five points of the best peak '
+             'in any run. **Bold** marks the selected peak even if a different archetype wins overall. '
+             'Ties use unrounded scores and the [selection rules](../SCORING.md#candidate-selection). '
+             'The [full list](peak_candidates.csv) includes every other option.', '',
+             'The [scoring guide](../SCORING.md#peak-experiments) explains each setting. '
+             'C1-old through C3-old keep the previous cost at +1. D4g adds the two-episode guard. '
+             'E0 through E4 remove Coverage. All other rules stay fixed across columns and runs.', '',
+             '| Installment | Beta Version | Other selections and the runs that chose them |',
+             '|---|---|---|']
+    for i in shown:
+        regions = defaultdict(list)
+        for e, table in trials.items():
+            regions[selected_peak(table[i])['reg']].append(e)
+        standard = selected_peak(trials[BETA][i])['reg']
+        changes = [f"{r} ({', '.join(runs)})" for r, runs in regions.items() if r != standard]
+        name = short(i).replace('|', '&#124;')
+        lines.append(f"| {name} | {standard} | {'<br>'.join(changes) or 'Unchanged'} |")
+    lines.append('')
+    for i in shown:
+        candidates = sorted({q['reg'] for e, items in options.items() for q in items[i]
+                             if q['pts'] >= selected_peak(trials[e][i])['pts'] - 5 - eps})
+        labels = [f'P{j+1}' for j in range(len(candidates))]
+        lines += ['## ' + short(i), '',
+                  f'Showing {len(candidates)} of {len(options[BETA][i])} options assessed in each run.', '']
+        lines.extend(f'- **{label}** {region}' for label, region in zip(labels, candidates))
+        lines += ['', '| Run | ' + ' | '.join(labels) + ' | Overall winner |',
+                  '|---|' + '---:|' * len(labels) + '---|']
+        for e, table in trials.items():
+            best = selected_peak(table[i])
+            scores = {q['reg']: grade(q) for q in options[e][i]}
+            cells = [f'**{scores[r]}**' if r == best['reg'] else scores[r] for r in candidates]
+            lines.append('| ' + ' | '.join([e, *cells, tag(table, i)]) + ' |')
+        lines.append('')
+    path.write_text('\n'.join(lines), encoding='utf-8')
+
+
+def write_fade_trials(path, current):
+    trials = {m: current if m == 'reweighted' else runset(fade_mode=m) for m in FADE_MODES}
+    with path.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["Installment", "Mode", "After", "Gap", "Band", "Base", "Decline pts",
+                         "Support pts", "Consistency pts", "Fit pts", "Late Fade", "Overall winner",
+                         "Whole SD", "Earlier SD", "Later SD", "Explained fraction", "Trend correlation",
+                         "Long Goodbye"])
+        for i in order:
+            s = data[i]
+            for mode, table in trials.items():
+                q = table[i].get('Late Fade')
+                if not q:
+                    continue
+                b = q['b']
+                split = s['splits'][b-2]
+                parts = ['gap_points', 'support_points', 'stability_points', 'fit_points']
+                writer.writerow([short(i), mode, ep(b), F(split['g']), F(q['band']), 45,
+                                 *[F(q[k]) for k in parts], grade(q), tag(table, i),
+                                 F(s['S']), F(sd(s['scores'][:b])), F(sd(s['scores'][b:])),
+                                 F(split['fit']), F(s['r']),
+                                 grade(table[i]['Long Goodbye']) if 'Long Goodbye' in table[i] else ''])
+
+
 def write_peak_comparison(folder, current):
     """Rerank identical sets of windows and trace the winning rivals."""
     trials, options = {}, {}
@@ -1696,10 +1837,12 @@ def write_peak_comparison(folder, current):
         options[e] = {}
         trials[e] = runset(experiment=e, candidates=options[e])
     assert trials[BETA] == current
+    write_peak_map(folder / 'peak_map.md', trials, options)
     with (folder / "peak_exclusivity.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
         writer.writerow(["Installment", "Run", "Candidate count", "Selected peak", "Episodes",
-                         "Between", "Within", "Similarity", "Subtotal", "Coverage fee",
+                         "Between", "Within", "Similarity", "Coverage pts", "Complete edges pts",
+                         "Edge contrast pts", "Subtotal", "Coverage fee",
                          "Rival and border cost", "Peak strength", "Overall winner"])
         for i in order:
             for e, table in trials.items():
@@ -1707,10 +1850,12 @@ def write_peak_comparison(folder, current):
                 row = [short(i), e, len(options[e][i])]
                 if q:
                     row.extend([group(q), q['reg'], F(q['between_similarity']), F(q['within_similarity']),
-                                F(q['parts']['similarity']), F(q['raw']), q['coverage_fee'],
+                                F(q['parts']['similarity']),
+                                *[F(q['parts'].get(k, 0)) for k in ('coverage', 'complete_edges', 'edge_contrast')],
+                                F(q['raw']), q['coverage_fee'],
                                 F(q['deduction']), grade(q)])
                 else:
-                    row.extend([''] * 9)
+                    row.extend([''] * 12)
                 writer.writerow(row + [tag(table, i)])
     with (folder / "peak_variance.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         fields = ['low', 'rival', 'score', 'distance', 'fee', 'retained', 'extension_sd_change',
@@ -1735,8 +1880,8 @@ def write_peak_comparison(folder, current):
                                        (detail.get(field, '') for field in fields)]])
     with (folder / "peak_candidates.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["Installment", "Pattern", "Episodes", "Between", "Within", "Subtotal",
-                         "Coverage fee", *EXPERIMENTS, "Selected in"])
+        writer.writerow(["Installment", "Pattern", "Episodes", "Between", "Within", "Beta subtotal",
+                         "Beta coverage fee", *EXPERIMENTS, "Selected in"])
         for i in order:
             for j, q in sorted(enumerate(options[BETA][i]), key=lambda item: -item[1]['pts']):
                 row = [short(i), group(q), q['reg'], F(q['between_similarity']),
@@ -1744,7 +1889,7 @@ def write_peak_comparison(folder, current):
                 selected = []
                 for e, items in options.items():
                     other = items[i][j]
-                    assert other['reg'] == q['reg'] and other['raw'] == q['raw']
+                    assert other['reg'] == q['reg']
                     row.append(grade(other))
                     if other is selected_peak(trials[e][i]):
                         selected.append(e)
@@ -1759,8 +1904,8 @@ def write_splits(path, current):
                          "Opening", "Middle", "Ending", "Gap", "Immediate drop", "Median drop",
                          "Earlier movement", "Fade support left", "Fade support right", "Base",
                          "Gap pts", "Immediate pts", "Median pts", "Combined crash pts",
-                         "Support pts", "Abruptness pts", "Consistency pts", "Fit pts", "End similarity fee",
-                         "Score", "Optional elevated middle score", "Collapse cutoff", "Ending points in order"])
+                         "Support pts", "Abruptness relative to normal movement", "Consistency pts", "Fit pts", "End similarity fee",
+                         "Score", "Raw decline band", "Collapse cutoff", "Ending points in order"])
         for i in order:
             s = data[i]
             candidates = list(collapse_candidates(s))
@@ -1780,9 +1925,9 @@ def write_splits(path, current):
                     extra = ['', F(z['cutoff']), ' | '.join(map(F, z['support']))]
                 else:
                     checks = [f"{q['left']} of {b}", f"{q['right']} of {s['n'] - b}", 45]
-                    extra = [round(z['pts']-elevated_middle_fee(s['O'], s['C']), 2), '', '']
+                    extra = [F(z['band']), '', '']
                 points = ['gap_points', 'immediate', 'median_drop', 'crash_points', 'support_points',
-                          'crash_bonus', 'stability_points', 'fit_points', 'penalty']
+                          'abruptness_relative_to_normal_movement', 'stability_points', 'fit_points', 'penalty']
                 writer.writerow([short(i), name, ep(b), status, F(q['u']), F(q['v']),
                                  *[F(s[k]) for k in ('O', 'C', 'E')],
                                  *[F(q[k]) for k in ('g', 'j', 'd', 'A0')], *checks,
@@ -1795,7 +1940,7 @@ def write_landmines(path):
         writer = csv.writer(stream)
         fields = ['floor', 'min_gap', 'season_gap', 'mean_gap', 'weighted_gap', 'depth_points',
                   'sd_before', 'sd_after', 'removed_share', 'relative_drop', 'drop_per_share',
-                  'quiet_factor', 'volatility_points', 'pts']
+                  'quiet_factor', 'volatility_points', 'connected', 'connected_penalty', 'pts']
         writer.writerow(["Installment", "Episodes", "Scores", "Season mean", "Base", *fields])
         for i in order:
             q = data[i]["landmine"]
@@ -1825,6 +1970,7 @@ def main():
     write_peak_comparison(args.out, current)
     write_landmines(args.out / "landmines.csv")
     write_splits(args.out / "declines.csv", current)
+    write_fade_trials(args.out / "fade_trials.csv", current)
     scenarios = {name: review3(name) for name in LENGTHS}
     t = scenarios["12%"]
     quiet_only = review3(neg=False, cut=False, edge=0, priority=0)

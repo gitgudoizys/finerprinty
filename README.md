@@ -1,6 +1,6 @@
 # Anime fingerprints
 
-Run `python fingerprint.py` with Python 3.10 or newer. It prints every change in winner since Review 3 and writes CSV and JSON files to `fingerprint-results/`. The [current results](current/matches.csv), [Landmine breakdown](current/landmines.csv) and [peak experiments](current/peak_exclusivity.csv) use the embedded ratings. No extra packages are required.
+Run `python fingerprint.py` with Python 3.10 or newer. It prints every change in winner since Review 3 and writes CSV, JSON and Markdown files to `fingerprint-results/`. The [current results](current/matches.csv), [Landmine breakdown](current/landmines.csv) and [peak experiments](current/peak_exclusivity.csv) use the embedded ratings. No extra packages are required.
 
 ## What the declining shapes are meant to capture
 
@@ -35,15 +35,15 @@ Fallback labels are Empty state for no scores, Too Early to Call for one to five
 
 ## Current results
 
-[Scoring guide](SCORING.md) · [Peak comparisons](current/peak_exclusivity.csv) · [All candidate scores](current/peak_candidates.csv) · [Per-peak SD and rivals](current/peak_variance.csv) · [Collapse and Late Fade](current/declines.csv)
+[Scoring guide](SCORING.md) · [Late Fade tests](current/fade_trials.csv) · [All decline splits](current/declines.csv) · [Peak map for ten random series and Naruto](current/peak_map.md)
 
-**Beta Version** is the default. It finds 107 primary matches and 82 secondary assignments across 39 eligible installments. Eleven shorter entries retain their fallback. A peak qualifies in 31 installments and wins in nine. Three winners change from the [previous branch version](https://github.com/gitgudoizys/finerprinty/commit/7a77cf7a6cbc884c253f59419043fdeecae92f49).
+**BlueLock S1** is the only installment whose winning archetype changes since the [previous tuning pass](https://github.com/gitgudoizys/finerprinty/commit/abd3c0f4739f9fc86675649c88e60315b6f8f52d). Late Fade falls from 69.99 to 63.57 and Heart Monitor wins at 69.89. Nabari no Ou retains Late Fade at 71.04. Both consistency tests preserve all winners. Landmine now requires recovery on each side of every dip or group of dips. It loses two matches.
 
-| Installment | Previous | Current |
-|---|---|---|
-| Dandadan S1 | The Collapse 90.00 | Heart Monitor 89.78 |
-| Metallic Rouge S1 | Double Peak 54.26 | Singular Peak 52.58 |
-| Takt op.Destiny S1 | Double Peak 84.06 | Final Boss 83.22 |
+**Beta Version** remains the default peak rule. The current run finds 107 primary matches and 80 secondary assignments across 39 eligible installments. Eleven shorter entries retain their fallback. A peak qualifies in 31 installments and wins in nine.
+
+**E4** is a trial that uses D3 relief and gives Coverage points to complete borders of multi-episode peaks. It chooses Naruto S1 E12–19 + E27–29 at 75.40 ahead of the shorter pair at 72.35 and Heart Monitor at 74.51. It changes six sets of peak regions from Beta while keeping the same overall winners.
+
+[All 22 peak settings](current/peak_exclusivity.csv) · [All 216 candidate combinations](current/peak_candidates.csv) · [Per-peak SD and rivals](current/peak_variance.csv)
 
 Run `python -m unittest` to test the rules. In Python, compare any of the settings in `EXPERIMENTS` using the following example.
 
@@ -53,8 +53,8 @@ import fingerprint as f
 f.initialize(f.SNAPSHOT)
 beta = f.runset()
 options = {}
-alternative = f.runset(experiment="D3", candidates=options)
-middle_test = f.runset(penalize_middle=True)
+alternative = f.runset(experiment="E4", candidates=options)
+fade_tests = {mode: f.runset(fade_mode=mode) for mode in f.FADE_MODES}
 i = next(i for i in f.order if f.short(i) == "Naruto S1")
 print(f.show(beta, i), f.show(alternative, i), f.newtraits(i))
 for q in sorted(options[i], key=lambda q: -q["pts"]):
@@ -91,9 +91,11 @@ The default output folder is fingerprint-results. The verified folder contains t
 |---|---|
 | matches.csv | Readable show comparison, traits and length alternatives |
 | landmines.csv | Secondary Landmine episodes, inputs and points for each component |
-| peak_exclusivity.csv | Peak selections, similarity, penalties and winners for all 12 settings |
+| peak_exclusivity.csv | Peak selections, similarity, penalties and winners for all 22 settings |
 | peak_candidates.csv | Every candidate combination with scores and the experiments that selected it |
 | peak_variance.csv | Ratings, variance, movement and individual rival calculations |
+| peak_map.md | Ten randomly sampled series plus Naruto, with all close alternatives in each experiment |
+| fade_trials.csv | Late Fade components, population SDs, fit, trend and winners under each formula |
 | declines.csv | Late Fade and Collapse splits, points and rejection reasons |
 | peak_trials.csv | Current winners and peak regions under seven peak settings |
 | full_results.json | Current results, source fields, statistics, Draft 1, structure, full trial, Review 3, and scenario details with unrounded scores |
