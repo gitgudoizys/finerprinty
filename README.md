@@ -2,46 +2,66 @@
 
 Run `python fingerprint.py` with Python 3.10 or newer. It prints every change in winner since Review 3 and writes CSV and JSON files to `fingerprint-results/`. The [current results](current/matches.csv), [Landmine breakdown](current/landmines.csv) and [peak experiments](current/peak_exclusivity.csv) use the embedded ratings. No extra packages are required.
 
+## What the declining shapes are meant to capture
+
+| Archetype | What I want the graph to show | Why the scoring works this way |
+|---|---|---|
+| Long Goodbye | The ratings quietly trickle down over the course of the installment. | A persistent downward trend and a middle that participates in the decline help distinguish gradual erosion from one bad stretch at the end. |
+| Late Fade | The show holds up until near the end, then slips by a modest amount. The ending can still bounce around. | Reward a similar opening and middle and favor a decline near one point. Individual ending episodes can recover. A big cliff earns less. |
+| The Collapse | A sudden, large drop leaves the ending at a much lower level. The ending itself can be volatile. | Give the sustained drop more weight than the first step. Check that the step is unusual for this show. If the ending resembles the opening, the graph may instead reflect a strong middle, as in Shooting Star. |
+
+These are design goals. Long Goodbye currently measures trend rather than imposing a separate quietness threshold. The Collapse can begin any time after the first third if it leaves a lower remainder. Late Fade specifically requires a break after at least two thirds of the episodes.
+
+## Classifier vocabulary
+
+| Primary families | Active names |
+|---|---|
+| Trends | Gentle Rise, Gentle Fade, Slow Burn, Long Goodbye |
+| Changes in level | Second Wind, Late Bloomer, False Dawn, The Collapse, Late Fade, Staircase, Reverse Staircase |
+| High points | Final Boss, Shooting Star, Singular Peak, Double Peak, Triple Peak and higher counts |
+| Recovery and valleys | The Phoenix, Midseason Abyss |
+| Variation and stability | Heart Monitor, Sawtooth, Fortress, Flatline, Death Throes |
+
+Higher counts display as Quadruple, Quintuple or Sextuple Peak, then a number followed by Peak. Twin Peaks and Mountain Range are older internal names. The Landmine is a secondary trait. Death Throes is a primary archetype.
+
+| Secondary traits | Active names |
+|---|---|
+| Scenes and arcs | Scene Merchant, Clutch Finisher, Bottle Specialist, Anthology |
+| Ratings and peaks | Glass Cannon, Comfort Watch, All Killer, Carried by Peaks, Big Swings, Absolute Peak, Your Eggcellence, 10 or bust |
+| Local patterns | Pilot Merchant, Post-climax Hangover, Chaotic Opening, Chaotic Finish, The Landmine |
+| Other comparisons | Stronger Together, Sequel Syndrome |
+
+Fallback labels are Empty state for no scores, Too Early to Call for one to five, then Simply good (mean ≥8), Simply average (5 to below 8) and Simply bad (below 5) when no pattern qualifies.
+
 ## Current results
 
-[Scoring guide and worked examples](SCORING.md) · [Four experiments](current/peak_exclusivity.csv) · [All candidate scores](current/peak_candidates.csv) · [Per-peak variance and rivals](current/peak_variance.csv) · [Collapse and Late Fade](current/declines.csv)
+[Scoring guide](SCORING.md) · [Peak comparisons](current/peak_exclusivity.csv) · [All candidate scores](current/peak_candidates.csv) · [Per-peak SD and rivals](current/peak_variance.csv) · [Collapse and Late Fade](current/declines.csv)
 
-Experiment A is the default. All four experiments use the revised Late Fade and secondary Landmine rules. They agree on all 39 eligible winners. Seven differ from the [previous tuning pass](https://github.com/gitgudoizys/finerprinty/commit/71daeec9f66d0a251f4dab6fe4f8af87caa9756a). Ten differ from Review 3. The 11 shorter entries keep their fallback. There are 107 primary matches and 78 secondary assignments.
+**Beta Version** is the default. It finds 107 primary matches and 82 secondary assignments across 39 eligible installments. Eleven shorter entries retain their fallback. A peak qualifies in 31 installments and wins in nine. Three winners change from the [previous branch version](https://github.com/gitgudoizys/finerprinty/commit/7a77cf7a6cbc884c253f59419043fdeecae92f49).
 
-| Installment | Previous tuning pass | A | B | C | D |
-|---|---|---|---:|---:|---:|
-| BlueLock S1 | Heart Monitor 69.89 | Late Fade 69.99 | 69.99 | 69.99 | 69.99 |
-| Healing Magic S1 | False Dawn 80.09 | Double Peak 87.10 | 87.75 | 87.10 | 87.10 |
-| Meiji Gekken S1 | Second Wind 78.58 | Singular Peak 80.12 | 80.87 | 80.12 | 80.12 |
-| Metallic Rouge S1 | Simply good | Double Peak 54.26 | 52.42 | 54.85 | 54.26 |
-| Naruto S1 | Heart Monitor 74.51 | Double Peak 78.64 | 75.27 | 79.70 | 79.14 |
-| Next Senki Ehrgeiz S1 | Simply average | Singular Peak 44.86 | 41.16 | 44.86 | 44.86 |
-| Takt op.Destiny S1 | Final Boss 83.22 | Double Peak 84.06 | 84.86 | 84.06 | 84.06 |
+| Installment | Previous | Current |
+|---|---|---|
+| Dandadan S1 | The Collapse 90.00 | Heart Monitor 89.78 |
+| Metallic Rouge S1 | Double Peak 54.26 | Singular Peak 52.58 |
+| Takt op.Destiny S1 | Double Peak 84.06 | Final Boss 83.22 |
 
-### Peaks
-
-Each experiment scores all eligible subranges and combinations from separate above-floor runs. It keeps the single strongest peak pattern per installment. A uses variance and distance, B adds positive exclusivity, C substitutes the revised penalty schedule, and D softens isolated rivals using a local average. See [the four experiments](SCORING.md#peak-experiments) for the exact choices. Eligibility and scoring are separate. A weak peak can win by default when nothing else qualifies.
-
-Run `python -m unittest` to test the current rules. In Python, use the following to inspect results.
+Run `python -m unittest` to test the rules. In Python, compare any of the settings in `EXPERIMENTS` using the following example.
 
 ```python
 import fingerprint as f
 
 f.initialize(f.SNAPSHOT)
+beta = f.runset()
 options = {}
-current = f.runset(candidates=options)
-previous = f.runset(experiment="prior")  # previous primary classifier
-weighted = f.runset(experiment="B")
-penalties = f.runset(experiment="C")
-context = f.runset(experiment="D")
-no_bonus = f.runset(uniformity=0)
+alternative = f.runset(experiment="D3", candidates=options)
+middle_test = f.runset(penalize_middle=True)
 i = next(i for i in f.order if f.short(i) == "Naruto S1")
-print(f.show(current, i), f.newtraits(i))
+print(f.show(beta, i), f.show(alternative, i), f.newtraits(i))
 for q in sorted(options[i], key=lambda q: -q["pts"]):
     print(q["reg"], f.grade(q), q["parts"], q["rivals"])
 ```
 
-The 9% minimum rounds to nearest with ties up. Other settings include `runset("1 ep")`, `runset("9% ceil")` and `runset(height=1.25)`. The search is exhaustive and can be expensive on long series with many independent runs, especially with a one-episode minimum. The historical calculators use the original peak finder. Use `review3()` and `newtraits(i, revised=False)` for that archive.
+Use `initialize(SNAPSHOT, landmine_share=.15)` or `python fingerprint.py --landmine-share .15` to test another maximum fraction of unusually low episodes. The default is .20. The peak search scores all eligible combinations and can be expensive on long series with many independent runs, especially with a one-episode minimum. The two historical calculators keep their original rules.
 
 ## Reproducing the historical reviews
 
@@ -71,8 +91,8 @@ The default output folder is fingerprint-results. The verified folder contains t
 |---|---|
 | matches.csv | Readable show comparison, traits and length alternatives |
 | landmines.csv | Secondary Landmine episodes, inputs and points for each component |
-| peak_exclusivity.csv | Previous and A–D peaks, penalties, winners and uniformity sensitivity |
-| peak_candidates.csv | Every candidate combination with scores and selection flags |
+| peak_exclusivity.csv | Peak selections, similarity, penalties and winners for all 12 settings |
+| peak_candidates.csv | Every candidate combination with scores and the experiments that selected it |
 | peak_variance.csv | Ratings, variance, movement and individual rival calculations |
 | declines.csv | Late Fade and Collapse splits, points and rejection reasons |
 | peak_trials.csv | Current winners and peak regions under seven peak settings |
